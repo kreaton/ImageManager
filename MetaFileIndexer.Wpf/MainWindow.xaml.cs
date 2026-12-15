@@ -14,7 +14,7 @@ using Microsoft.Win32;
 namespace MetaFileIndexer.Wpf;
 
 /// <summary>
-/// The window: a database at the top, a tab per job, and one progress line at the bottom that every long
+/// The window: a tab per job with the database bar beside the tab headers, and one progress line at the bottom that every long
 /// operation reports to. Each tab's code is in its own MainWindow.*.cs file.
 /// </summary>
 public partial class MainWindow : Window
@@ -42,6 +42,7 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
+            PlaceDatabaseBar();
             LoadDatabase();
             if (_settings.LoadGeoIndexAtStart)
                 await LoadGeoIndexAsync(force: false, quiet: true);
@@ -51,6 +52,35 @@ public partial class MainWindow : Window
             if (e.Key == Key.F1)
                 OnAbout(this, e);
         };
+    }
+
+    /// <summary>Puts the database bar on the line of the tab headers, just right of them, and keeps it there.</summary>
+    private void PlaceDatabaseBar()
+    {
+        if (FindChild<System.Windows.Controls.Primitives.TabPanel>(Tabs) is not { } headers)
+            return;
+        void Place()
+        {
+            // The panel may stretch across the window, so go by where the last header ends.
+            var end = Tabs.Items.OfType<TabItem>().Where(t => t.IsVisible)
+                .Select(t => t.TranslatePoint(new Point(t.ActualWidth, 0), (UIElement)DatabaseBar.Parent).X)
+                .DefaultIfEmpty(0).Max();
+            DatabaseBar.Margin = new Thickness(end + 24, 0, 0, 0);
+            DatabaseBar.Height = Math.Max(headers.ActualHeight, 32);
+        }
+        headers.SizeChanged += (_, _) => Place();
+        Place();
+    }
+
+    private static T? FindChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            if ((child as T ?? FindChild<T>(child)) is { } found)
+                return found;
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- the database

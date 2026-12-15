@@ -14,8 +14,8 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- The database everything works on -->
-        <DockPanel Margin="0,0,0,10">
+        <!-- The database everything works on: on the line of the tab headers, to their right (placed by PlaceDatabaseBar). -->
+        <DockPanel x:Name="DatabaseBar" Panel.ZIndex="1" VerticalAlignment="Top">
             <Button DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnAbout" ToolTip="About Meta File Indexer (F1)" AutomationProperties.Name="About">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE946;" />
             </Button>
@@ -26,7 +26,7 @@
                      ToolTip="The SQLite file to create or open. One database can hold several folders" />
         </DockPanel>
 
-        <TabControl x:Name="Tabs" Grid.Row="1" SelectionChanged="OnTabChanged">
+        <TabControl x:Name="Tabs" Grid.RowSpan="2" SelectionChanged="OnTabChanged">
 
             <!-- ============================================================ Scan -->
             <TabItem Header="Scan">
