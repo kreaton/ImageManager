@@ -29,6 +29,9 @@ public sealed class Settings
     // Files tab: the map and preview panel.
     public bool ShowFilesPanel { get; set; } = true;
     public double FilesPanelWidth { get; set; } = 460;
+    /// <summary>In a window of its own (on another screen when there is one) rather than beside the list.</summary>
+    public bool FilesPanelPoppedOut { get; set; }
+    public string? FilesPanelMonitor { get; set; }
 
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MetaFileIndexer", "settings.json");

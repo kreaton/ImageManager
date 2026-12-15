@@ -170,7 +170,7 @@ public partial class MainWindow : Window
         if (Tabs.SelectedItem is TabItem { Header: "Places" })
             UpdateGeoStatus();
         if (Tabs.SelectedItem is TabItem { Header: "Files" })
-            _ = StartMapAsync();
+            StartDockedMap();
     }
 
     // ---------------------------------------------------------------- long operations
@@ -267,6 +267,7 @@ public partial class MainWindow : Window
         }
         SaveScanSettings();
         SaveFilesPanel();
+        _closingPanelWindow = true; // the panel's window closes with this one, and opens again next time
         _settings.Save();
         CloseStatistics();
     }

@@ -1,190 +1,141 @@
-using System.IO;
-using System.Runtime.InteropServices;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using MetaFileIndexer.Core;
 using MetaFileIndexer.Wpf.Ui;
-using Microsoft.Web.WebView2.Core;
 
 namespace MetaFileIndexer.Wpf;
 
-/// <summary>The Files tab's side panel: a map of the listed files (as in GeoLookup), a preview, and the full-screen viewer.</summary>
+/// <summary>
+/// The Files tab's map and preview (<see cref="FilePanel"/>): docked beside the list, or in a window of its own on
+/// another screen, following the list's selection either way. Also the full-screen viewer.
+/// </summary>
 public partial class MainWindow
 {
-    private bool _mapStarted;
-    private bool _mapReady;
-    private FileRow[] _mapRows = [];
-    private int _previewVersion;
+    private PanelWindow? _panelWindow;
+    private bool _closingPanelWindow;
+
+    /// <summary>The panel that is showing, if any.</summary>
+    private FilePanel? ActivePanel =>
+        !_settings.ShowFilesPanel ? null : _panelWindow?.Panel ?? DockedPanel;
 
     private void InitFilesPanel()
     {
-        FilesPanelColumn.Width = new GridLength(Math.Max(200, _settings.FilesPanelWidth));
         FilesPanelToggle.IsChecked = _settings.ShowFilesPanel;
-        ShowFilesPanel(_settings.ShowFilesPanel);
+        HookPanel(DockedPanel, docked: true);
+        UpdateFilesPanel();
+        // A panel left on another screen comes back there.
+        Loaded += (_, _) =>
+        {
+            if (_settings.ShowFilesPanel && _settings.FilesPanelPoppedOut)
+                UpdateFilesPanel();
+        };
+    }
+
+    private void HookPanel(FilePanel panel, bool docked)
+    {
+        panel.ReadCloudFiles = _settings.ReadCloudFiles;
+        panel.PopOutText = docked ? "Other screen" : "Dock";
+        panel.PopOutTip = docked
+            ? "Move the map and preview to a window of their own, on another screen when there is one. They keep following the list."
+            : "Put the map and preview back beside the list on the Files tab (closing this window does too).";
+        panel.FileClicked += row =>
+        {
+            FilesGrid.SelectedItem = row;
+            FilesGrid.ScrollIntoView(row);
+        };
+        panel.FullscreenRequested += OpenViewer;
+        panel.PopOutRequested += () =>
+        {
+            SaveFilesPanel();
+            _settings.FilesPanelPoppedOut = docked;
+            UpdateFilesPanel();
+        };
     }
 
     private void SaveFilesPanel()
     {
-        if (_settings.ShowFilesPanel && FilesPanelColumn.ActualWidth > 0)
+        if (DockedPanel.IsVisible && FilesPanelColumn.ActualWidth > 0)
             _settings.FilesPanelWidth = FilesPanelColumn.ActualWidth;
+        if (_panelWindow?.MonitorName is { } monitor)
+            _settings.FilesPanelMonitor = monitor;
     }
 
     private void OnToggleFilesPanel(object sender, RoutedEventArgs e)
     {
         SaveFilesPanel();
         _settings.ShowFilesPanel = FilesPanelToggle.IsChecked == true;
-        ShowFilesPanel(_settings.ShowFilesPanel);
+        UpdateFilesPanel();
     }
 
-    private void ShowFilesPanel(bool show)
+    /// <summary>Shows the panel where the settings say (beside the list, in its own window, or not at all) with the current list.</summary>
+    private void UpdateFilesPanel()
     {
-        FilesPanel.Visibility = FilesSplitter.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        FilesPanelColumn.Width = show ? new GridLength(Math.Max(200, _settings.FilesPanelWidth)) : new GridLength(0);
-        if (show)
-        {
-            _ = StartMapAsync();
-            ShowPreview(FilesGrid.SelectedItem as FileRow);
-        }
-    }
+        var poppedOut = _settings.ShowFilesPanel && _settings.FilesPanelPoppedOut && IsLoaded;
+        var docked = _settings.ShowFilesPanel && !_settings.FilesPanelPoppedOut;
 
-    // ---------------------------------------------------------------- map
+        DockedPanel.Visibility = FilesSplitter.Visibility = docked ? Visibility.Visible : Visibility.Collapsed;
+        FilesPanelColumn.Width = docked ? new GridLength(Math.Max(200, _settings.FilesPanelWidth)) : new GridLength(0);
 
-    /// <summary>Starts WebView2 the first time the panel is shown on the Files tab, so other tabs don't pay for it.</summary>
-    private async Task StartMapAsync()
-    {
-        if (_mapStarted || !_settings.ShowFilesPanel || Tabs.SelectedItem is not TabItem { Header: "Files" })
-            return;
-        _mapStarted = true;
-        try
+        if (poppedOut && _panelWindow is null)
         {
-            var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MetaFileIndexer", "WebView2");
-            var environment = await CoreWebView2Environment.CreateAsync(null, userData);
-            await Map.EnsureCoreWebView2Async(environment);
-            // Serve the page from a virtual https origin so the tile server gets a proper Referer.
-            Map.CoreWebView2.SetVirtualHostNameToFolderMapping("metafileindexer.local",
-                Path.Combine(AppContext.BaseDirectory, "Map"), CoreWebView2HostResourceAccessKind.Allow);
-            Map.CoreWebView2.Settings.AreDevToolsEnabled = false;
-            Map.CoreWebView2.Settings.IsStatusBarEnabled = false;
-            Map.CoreWebView2.WebMessageReceived += OnMapMessage;
-            Map.CoreWebView2.NavigationCompleted += (_, e) =>
+            _panelWindow = new PanelWindow(this, _settings.FilesPanelMonitor);
+            HookPanel(_panelWindow.Panel, docked: false);
+            _panelWindow.Closed += (_, _) =>
             {
-                _mapReady = e.IsSuccess;
-                MapMessage.Visibility = Visibility.Collapsed;
-                ShowFilesOnMap(fit: true);
-                if (FilesGrid.SelectedItem is FileRow row)
-                    ShowFileOnMap(row);
+                _panelWindow = null;
+                if (_closingPanelWindow)
+                    return;
+                // Closed by the user: dock it back (unless the whole app is closing, when it reopens next time).
+                if (IsVisible)
+                {
+                    _settings.FilesPanelPoppedOut = false;
+                    UpdateFilesPanel();
+                }
             };
-            Map.CoreWebView2.Navigate("https://metafileindexer.local/map.html");
+            _panelWindow.Show();
+            _panelWindow.Panel.Start();
         }
-        catch (Exception ex) when (ex is WebView2RuntimeNotFoundException or COMException or InvalidOperationException or ArgumentException)
+        else if (!poppedOut && _panelWindow is not null)
         {
-            MapMessage.Text = "The map needs the Microsoft Edge WebView2 Runtime: " + ex.Message;
+            SaveFilesPanel();
+            _closingPanelWindow = true;
+            _panelWindow.Close();
+            _closingPanelWindow = false;
+        }
+
+        if (docked)
+            StartDockedMap();
+        if (ActivePanel is { } panel)
+        {
+            panel.ReadCloudFiles = _settings.ReadCloudFiles;
+            panel.SetFiles(ListedRows(), fit: true);
+            panel.Select(FilesGrid.SelectedItem as FileRow, FilesGrid.SelectedItems.Count);
         }
     }
 
-    private async Task MapCallAsync(string function, params object?[] args)
+    /// <summary>The docked map loads only once the Files tab is shown, so other tabs don't pay for it.</summary>
+    private void StartDockedMap()
     {
-        if (!_mapReady)
-            return;
-        var js = $"window.{function} && window.{function}({string.Join(",", args.Select(a => JsonSerializer.Serialize(a)))});";
-        try
-        {
-            await Map.CoreWebView2.ExecuteScriptAsync(js);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or COMException)
-        {
-            // The map went away (closing); nothing to show it on.
-        }
+        if (_settings.ShowFilesPanel && !_settings.FilesPanelPoppedOut && Tabs.SelectedItem is TabItem { Header: "Files" })
+            DockedPanel.Start();
     }
 
-    /// <summary>Every listed file with a GPS position, as dots; the map refers back to them by index into <see cref="_mapRows"/>.</summary>
-    private void ShowFilesOnMap(bool fit)
-    {
-        _mapRows = FilesGrid.ItemsSource is IEnumerable<FileRow> rows
-            ? rows.Where(r => r.Latitude is not null && r.Longitude is not null).ToArray()
-            : [];
-        var points = _mapRows.Select((r, i) => new { index = i, name = r.Name, lat = r.Latitude!.Value, lon = r.Longitude!.Value }).ToArray();
-        _ = MapCallAsync("showFiles", points, fit);
-    }
+    private IReadOnlyList<FileRow> ListedRows() => FilesGrid.ItemsSource as IReadOnlyList<FileRow> ?? [];
 
-    private void ShowFileOnMap(FileRow? row) =>
-        _ = MapCallAsync("showFile", row is { Latitude: { } lat, Longitude: { } lon }
-            ? new { name = row.Name, taken = row.BestDate, place = row.Location, lat, lon }
-            : null);
+    /// <summary>After a search or a change to the list.</summary>
+    private void ShowFilesOnMap(bool fit) => ActivePanel?.SetFiles(ListedRows(), fit);
 
-    private void OnMapMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
-    {
-        using var message = JsonDocument.Parse(e.WebMessageAsJson);
-        var root = message.RootElement;
-        if (root.GetProperty("type").GetString() == "file" && root.GetProperty("index").GetInt32() is var i && i >= 0 && i < _mapRows.Length)
-        {
-            FilesGrid.SelectedItem = _mapRows[i];
-            FilesGrid.ScrollIntoView(_mapRows[i]);
-        }
-    }
-
-    // ---------------------------------------------------------------- preview
+    private void ShowPreview(FileRow? row) => ActivePanel?.Select(row, FilesGrid.SelectedItems.Count);
 
     private void OnFilesSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_settings.ShowFilesPanel)
-            return;
         // With several selected, show the one just clicked.
         var row = e.AddedItems.Count > 0 ? e.AddedItems[^1] as FileRow : FilesGrid.SelectedItem as FileRow;
         ShowPreview(row);
-        ShowFileOnMap(row);
-    }
-
-    private async void ShowPreview(FileRow? row)
-    {
-        int version = ++_previewVersion;
-        PreviewImage.Source = null;
-        if (row is null)
-        {
-            PreviewDetails.Text = "";
-            PreviewMessage.Text = FilesGrid.SelectedItems.Count == 0 ? "Select a file to preview it." : "";
-            return;
-        }
-
-        var selected = FilesGrid.SelectedItems.Count;
-        PreviewDetails.Text = string.Join("  ·  ", new[]
-        {
-            selected > 1 ? $"{selected:N0} selected" : null,
-            row.Name, row.BestDate, row.Dimensions, row.Camera, row.Location,
-        }.Where(s => !string.IsNullOrEmpty(s)));
-
-        if (row.Kind != FileKinds.Image)
-        {
-            PreviewMessage.Text = row.Kind == FileKinds.Video ? "A video: double-click to play it." : "No preview for this kind of file.";
-            return;
-        }
-        if (row.IsCloudFile && !_settings.ReadCloudFiles)
-        {
-            PreviewMessage.Text = "Online-only file: showing it would download it.\nTick \"Read cloud files\" on the Scan tab to preview these.";
-            return;
-        }
-        PreviewMessage.Text = "Loading…";
-        var size = (int)Math.Clamp(Math.Max(FilesPanelColumn.ActualWidth, 300) * 1.5, 400, 1600);
-        var image = await Task.Run(() => ImageLoader.Load(row.Path, size));
-        if (version != _previewVersion)
-            return;
-        PreviewImage.Source = image;
-        PreviewMessage.Text = image is not null ? ""
-            : !File.Exists(row.Path) ? "The file is gone; rescan to update the database."
-            : "Can't show this image (HEIC needs the \"HEIF Image Extensions\" from Microsoft Store).";
-    }
-
-    private void OnPreviewClick(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ClickCount == 2)
-            OpenViewer();
     }
 
     // ---------------------------------------------------------------- full screen
-
-    private void OnFullscreen(object sender, RoutedEventArgs e) => OpenViewer();
 
     private void OnFilesPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -217,10 +168,7 @@ public partial class MainWindow
         var viewer = new PhotoViewer(items, start, monitor, _settings.ReadCloudFiles, row =>
         {
             if (browseSelection)
-            {
                 ShowPreview(row);
-                ShowFileOnMap(row);
-            }
             else
             {
                 FilesGrid.SelectedItem = row;
