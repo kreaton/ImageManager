@@ -119,8 +119,6 @@ public partial class MainWindow : Window
             LoadDatabase();
     }
 
-    private void OnShowDatabase(object sender, RoutedEventArgs e) => ShowInExplorer(DatabasePath);
-
     /// <summary>Opens (creating if needed) the database in the box and refreshes every view of it.</summary>
     private void LoadDatabase()
     {

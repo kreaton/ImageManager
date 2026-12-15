@@ -19,7 +19,6 @@
             <Button DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnAbout" ToolTip="About Meta File Indexer (F1)" AutomationProperties.Name="About">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE946;" />
             </Button>
-            <Button DockPanel.Dock="Right" Content="Show file" Margin="8,0,0,0" Click="OnShowDatabase" ToolTip="Show the database file in Explorer" />
             <Button DockPanel.Dock="Right" Content="Choose..." Margin="8,0,0,0" MinWidth="96" Click="OnBrowseDatabase" />
             <TextBlock Text="Database" VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="SemiBold" />
             <TextBox x:Name="DatabaseBox" VerticalContentAlignment="Center" LostFocus="OnDatabaseChanged" KeyDown="OnDatabaseKeyDown"

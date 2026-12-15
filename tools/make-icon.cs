@@ -14,6 +14,8 @@ using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 
+// Path data is written with interpolated numbers: keep the decimal point a point whatever the PC's language.
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
 var outDir = args.Length > 0 ? args[0] : ".";
 Directory.CreateDirectory(outDir);
 
@@ -51,26 +53,28 @@ static Visual Design(int size)
     bool detailed = size >= 40;
     bool tiny = size <= 24;
     var canvas = new System.Windows.Controls.Canvas { Width = 256, Height = 256 };
+    System.Windows.Shapes.Path Shape(string data, Brush? fill, Brush? stroke = null, double thickness = 0) =>
+        new() { Data = Geometry.Parse(data), Fill = fill, Stroke = stroke, StrokeThickness = thickness,
+                StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
 
-    // Tile: deep indigo to blue, rounded like Windows 11 app icons.
+    // Tile: deep teal to petrol, rounded like Windows 11 app icons.
     double inset = tiny ? 4 : 12;
     Place(canvas, new Rectangle
     {
         Width = 256 - 2 * inset, Height = 256 - 2 * inset, RadiusX = 52, RadiusY = 52,
-        Fill = Gradient("#1E1B4B", "#2563EB", 50)
+        Fill = Gradient("#0F3D3E", "#0E7490", 50)
     }, inset, inset);
-
     if (detailed)
         Place(canvas, new Rectangle
         {
             Width = 232, Height = 116, RadiusX = 52, RadiusY = 52,
-            Fill = new LinearGradientBrush(Color.FromArgb(50, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90)
+            Fill = new LinearGradientBrush(Color.FromArgb(45, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90)
         }, 12, 12);
 
-    // The database: three stacked discs, drawn bottom up so each one's rim sits on the one below.
+    // The database: three stacked discs at the bottom, drawn bottom up so each one's rim sits on the one below.
     var stack = new System.Windows.Controls.Canvas { Width = 256, Height = 256 };
-    double cx = tiny ? 128 : 112, rx = tiny ? 84 : 70, ry = tiny ? 24 : 20;
-    double top = tiny ? 52 : 46, discHeight = tiny ? 40 : 38, gap = tiny ? 12 : 10;
+    double dcx = 128, rx = tiny ? 90 : 78, ry = tiny ? 22 : 19;
+    double top = tiny ? 120 : 124, discHeight = tiny ? 26 : 22, gap = tiny ? 9 : 8;
     var side = new LinearGradientBrush
     {
         StartPoint = new Point(0, 0), EndPoint = new Point(1, 0),
@@ -86,12 +90,12 @@ static Visual Design(int size)
     {
         double y = top + i * (discHeight + gap);
         var body = new CombinedGeometry(GeometryCombineMode.Union,
-            new RectangleGeometry(new Rect(cx - rx, y, 2 * rx, discHeight)),
-            new EllipseGeometry(new Point(cx, y + discHeight), rx, ry));
+            new RectangleGeometry(new Rect(dcx - rx, y, 2 * rx, discHeight)),
+            new EllipseGeometry(new Point(dcx, y + discHeight), rx, ry));
         stack.Children.Add(new System.Windows.Shapes.Path { Data = body, Fill = side });
         stack.Children.Add(new System.Windows.Shapes.Path
         {
-            Data = new EllipseGeometry(new Point(cx, y), rx, ry),
+            Data = new EllipseGeometry(new Point(dcx, y), rx, ry),
             Fill = lid,
             Stroke = i == 0 && detailed ? new SolidColorBrush(Color.FromArgb(70, 15, 23, 42)) : null,
             StrokeThickness = 2
@@ -101,8 +105,26 @@ static Visual Design(int size)
         stack.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 14, ShadowDepth = 5, Opacity = 0.4, Direction = 300 };
     canvas.Children.Add(stack);
 
-    // A red location pin in front: the places. Left out at the smallest sizes, where it would be mush.
+    // A photo standing on the lid, tilted: white frame, sky, sun and hills.
     if (!tiny)
+    {
+        var photo = new System.Windows.Controls.Canvas { Width = 256, Height = 256 };
+        const double px = 48, py = 40, pw = 112, ph = 90, f = 8;
+        Place(photo, new Rectangle { Width = pw, Height = ph, RadiusX = 6, RadiusY = 6, Fill = Brushes.White }, px, py);
+        var sky = new Rectangle { Width = pw - 2 * f, Height = ph - 2 * f, Fill = Gradient("#7DD3FC", "#E0F2FE", 90) };
+        Place(photo, sky, px + f, py + f);
+        double ix = px + f, iy = py + f, iw = pw - 2 * f, ih = sky.Height;
+        if (detailed)
+            photo.Children.Add(new System.Windows.Shapes.Path { Data = new EllipseGeometry(new Point(ix + 22, iy + 18), 9, 9), Fill = new SolidColorBrush(C("#FACC15")) });
+        photo.Children.Add(Shape($"M {ix},{iy + ih} L {ix},{iy + ih - 22} L {ix + 30},{iy + ih - 48} L {ix + 52},{iy + ih - 26} L {ix + 66},{iy + ih - 38} L {ix + iw},{iy + ih - 12} L {ix + iw},{iy + ih} Z",
+            Gradient("#16A34A", "#166534", 90)));
+        photo.RenderTransform = new RotateTransform(-8, px + pw / 2, py + ph);
+        if (size >= 32)
+            photo.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 12, ShadowDepth = 4, Opacity = 0.45, Direction = 300 };
+        canvas.Children.Add(photo);
+    }
+
+    // A red location pin standing on the lid beside the photo: the places.
     {
         var pin = new System.Windows.Controls.Canvas { Width = 256, Height = 256 };
         var red = new LinearGradientBrush
@@ -115,17 +137,14 @@ static Visual Design(int size)
                 new GradientStop(C("#B91C1C"), 1)
             ]
         };
-        // Teardrop: a circle of radius 40 centred at (176,138) narrowing to a point at (176,226).
-        var drop = Geometry.Parse("M 176,226 C 160,196 136,174 136,138 A 40,40 0 1 1 216,138 C 216,174 192,196 176,226 Z");
+        // Teardrop: a circle centred at (cx,cy) narrowing to a point below it.
+        double cx = tiny ? 128 : 180, cy = tiny ? 56 : 62, pr = tiny ? 40 : 32, tip = tiny ? 68 : 68;
+        var drop = Geometry.Parse($"M {cx},{cy + tip} C {cx - pr * 0.4},{cy + tip * 0.6} {cx - pr},{cy + pr * 0.9} {cx - pr},{cy} A {pr},{pr} 0 1 1 {cx + pr},{cy} C {cx + pr},{cy + pr * 0.9} {cx + pr * 0.4},{cy + tip * 0.6} {cx},{cy + tip} Z");
         pin.Children.Add(new System.Windows.Shapes.Path { Data = drop, Fill = red, Stroke = new SolidColorBrush(Color.FromArgb(90, 69, 10, 10)), StrokeThickness = 2 });
-        pin.Children.Add(new System.Windows.Shapes.Path { Data = new EllipseGeometry(new Point(176, 138), 16, 16), Fill = Brushes.White });
+        pin.Children.Add(new System.Windows.Shapes.Path { Data = new EllipseGeometry(new Point(cx, cy), pr * 0.4, pr * 0.4), Fill = Brushes.White });
         if (detailed) // a glint
-            pin.Children.Add(new System.Windows.Shapes.Path
-            {
-                Data = Geometry.Parse("M 150,128 A 28,28 0 0 1 168,110"),
-                Stroke = new SolidColorBrush(Color.FromArgb(170, 255, 255, 255)), StrokeThickness = 6,
-                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
-            });
+            pin.Children.Add(Shape($"M {cx - pr * 0.65},{cy - pr * 0.2} A {pr * 0.7},{pr * 0.7} 0 0 1 {cx - pr * 0.2},{cy - pr * 0.65}", null,
+                new SolidColorBrush(Color.FromArgb(170, 255, 255, 255)), 5));
         if (size >= 32)
             pin.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 12, ShadowDepth = 4, Opacity = 0.45, Direction = 300 };
         canvas.Children.Add(pin);
