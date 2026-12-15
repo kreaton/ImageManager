@@ -326,7 +326,7 @@ public partial class MainWindow : Window
         Text("Name", nameof(FileRow.Name), 230);
         Text("Size", nameof(FileRow.Size), 90, bytes, style: right);
         Text("Best date", nameof(FileRow.BestDate), 140);
-        Text("From", nameof(FileRow.BestDateSource), 120);
+        Text("File date", nameof(FileRow.DateDiffers), 80);
         Text("Kind", nameof(FileRow.Kind), 70);
         Text("Contents", nameof(FileRow.ContentType), 75);
         Text("Camera", nameof(FileRow.Camera), 140);

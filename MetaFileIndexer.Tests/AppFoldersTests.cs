@@ -60,3 +60,25 @@ public class AppFoldersTests
 
     private static string GeoDataDefault() => Core.Geo.GeoData.DefaultFolder;
 }
+
+public class DateDiffersTests
+{
+    private static FileRow Row(string? best, DateTime modifiedLocal) => new()
+    {
+        Path = "x", Directory = "d", Name = "x", Extension = "", Kind = "Image",
+        BestDate = best, ModifiedUtc = Schema.Utc(modifiedLocal),
+    };
+
+    [Fact]
+    public void BlankWhenTheBestDateIsTheFileDate()
+    {
+        var modified = new DateTime(2018, 2, 8, 17, 7, 28, DateTimeKind.Local);
+        Assert.Null(Row("2018-02-08 17:07:28", modified).DateDiffers);
+        Assert.Null(Row("2018-02-08 17:07:29", modified).DateDiffers); // rounded file time
+        Assert.Null(Row(null, modified).DateDiffers);
+    }
+
+    [Fact]
+    public void NotedWhenItIsNot() =>
+        Assert.Equal("differs", Row("2018-02-08 17:07:28", new DateTime(2024, 5, 1, 9, 0, 0, DateTimeKind.Local)).DateDiffers);
+}

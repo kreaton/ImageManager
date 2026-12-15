@@ -34,6 +34,14 @@ public sealed class FileRow
     public int Attributes { get; init; }
 
     public DateTime? BestDateValue => Schema.ParseLocal(BestDate);
+
+    /// <summary>
+    /// "differs" when the best date isn't the file's own date (Explorer's Date modified, to within 2 seconds for
+    /// file systems that round it), so a date taken from the metadata stands out; empty otherwise.
+    /// </summary>
+    public string? DateDiffers =>
+        BestDateValue is { } best && (Schema.ParseUtc(ModifiedUtc)?.ToLocalTime() is not { } file || Math.Abs((best - file).TotalSeconds) > 2)
+            ? "differs" : null;
     public string? Dimensions => Width is > 0 && Height is > 0 ? $"{Width} × {Height}" : null;
     public string? Location => Place is null ? null : string.Join(", ", new[] { Place, Region, Country }.Where(p => !string.IsNullOrEmpty(p)));
     public string? Coordinates => Latitude is { } lat && Longitude is { } lon
