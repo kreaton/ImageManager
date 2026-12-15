@@ -26,6 +26,10 @@ public sealed class Settings
     public int DuplicateKeys { get; set; } = 4 | 32; // size and content
     public bool SetDatesOnCopy { get; set; }
 
+    // Files tab: the map and preview panel.
+    public bool ShowFilesPanel { get; set; } = true;
+    public double FilesPanelWidth { get; set; } = 460;
+
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MetaFileIndexer", "settings.json");
 

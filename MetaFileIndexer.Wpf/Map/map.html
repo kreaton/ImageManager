@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="leaflet.css">
+<script src="leaflet.js"></script>
+<style>
+  html, body, #map { height: 100%; margin: 0; }
+  body { font-family: "Segoe UI", sans-serif; }
+  .popup-title { font-weight: 600; font-size: 14px; }
+  .popup-sub { color: #555; }
+  #offline, #empty { display: none; position: absolute; inset: 0; align-items: center; justify-content: center;
+             color: #666; font-size: 14px; text-align: center; padding: 2em; pointer-events: none; }
+  #empty { inset: auto 0 0 0; padding: 6px; background: rgba(255, 255, 255, 0.85); z-index: 1000; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="offline">The map needs an internet connection (OpenStreetMap tiles).</div>
+<div id="empty">None of the listed files has a GPS position.</div>
+<script>
+  if (typeof L === "undefined") {
+    document.getElementById("offline").style.display = "flex";
+  } else {
+    var map = L.map("map").setView([56.1, 10.4], 5);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    function post(msg) { if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(msg); }
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+    // Every listed file with a position, as small dots (canvas-rendered, so tens of thousands are fine).
+    var fileLayer = L.layerGroup().addTo(map);
+    var renderer = L.canvas({ padding: 0.5 });
+    window.showFiles = function (files, fit) {
+      fileLayer.clearLayers();
+      document.getElementById("empty").style.display = files.length ? "none" : "flex";
+      files.forEach(function (f) {
+        L.circleMarker([f.lat, f.lon], { renderer: renderer, radius: 4, weight: 1, color: "#e65100", fillColor: "#ff9800", fillOpacity: 0.85 })
+          .bindTooltip(esc(f.name))
+          .on("click", function (e) { L.DomEvent.stopPropagation(e); post({ type: "file", index: f.index }); })
+          .addTo(fileLayer);
+      });
+      if (fit && files.length) map.fitBounds(files.map(function (f) { return [f.lat, f.lon]; }), { padding: [30, 30], maxZoom: 13 });
+    };
+
+    // The selected file, drawn on top with its details.
+    var selectedLayer = L.layerGroup().addTo(map);
+    window.showFile = function (f) {
+      selectedLayer.clearLayers();
+      if (!f) return;
+      var html = '<div class="popup-title">' + esc(f.name) + '</div>';
+      if (f.taken) html += '<div class="popup-sub">' + esc(f.taken) + '</div>';
+      if (f.place) html += '<div>' + esc(f.place) + '</div>';
+      html += '<div>' + f.lat.toFixed(5) + ", " + f.lon.toFixed(5) + '</div>';
+      var m = L.circleMarker([f.lat, f.lon], { radius: 8, color: "#b71c1c", fillColor: "#ef5350", fillOpacity: 1, weight: 2 })
+        .bindPopup(html, { autoPan: false }).addTo(selectedLayer);
+      var p = L.latLng(f.lat, f.lon);
+      if (!map.getBounds().pad(-0.1).contains(p) || map.getZoom() < 6) map.setView(p, Math.max(map.getZoom(), 12));
+      m.openPopup();
+    };
+  }
+</script>
+</body>
+</html>

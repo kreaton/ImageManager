@@ -104,6 +104,8 @@ public partial class MainWindow
         {
             var (rows, total) = await Task.Run(() => FileQuery.Find(database, filter, MaxListed));
             FilesGrid.ItemsSource = rows;
+            ShowFilesOnMap(fit: true);
+            ShowPreview(null);
             FilesStatus.Text = $"{total:N0} files, {Format.Bytes(rows.Sum(r => r.Size))}" +
                                (total > rows.Count ? $" (the first {rows.Count:N0} are listed; actions take only those)" : "");
         }
@@ -156,6 +158,7 @@ public partial class MainWindow
             LogResult(mode.ToString(), result!, verb);
             FilesGrid.Items.Refresh();
             DuplicatesGrid.Items.Refresh();
+            ShowFilesOnMap(fit: false);
             DatabaseChanged();
         }
     }

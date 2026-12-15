@@ -26,7 +26,7 @@ The installer isn't code-signed, so Windows may warn you about it. To continue, 
 
 | Tab | What it does |
 |---|---|
-| **Files** | Filter by name (wildcards), folder, extensions, kind, size, date, country, region, place, camera, GPS or problems, or with your own SQL condition. Open, show in Explorer, export CSV, delete (to the Recycle Bin), copy, move or bulk rename the selected or all listed files. |
+| **Files** | Filter by name (wildcards), folder, extensions, kind, size, date, country, region, place, camera, GPS or problems, or with your own SQL condition. Open, show in Explorer, export CSV, delete (to the Recycle Bin), copy, move or bulk rename the selected or all listed files. Beside the list, a map shows every listed file with a GPS position (click a dot to select its file) above a preview of the selected one. **Fullscreen** (F11, or double-click the preview) browses the listed photos from there, or only the selected ones; ←/→ step, R/L rotate the view, Esc closes. |
 | **Duplicates** | Group files by the same name, name without extension, size, date taken, camera and/or contents. **Hash probable matches** computes SHA-256 only for files in a group, stores it in the database and narrows the groups to real copies. **Select extra copies** keeps the best one of each group: no problem first, then the earliest date, then the shortest path. |
 | **Fix** | **Dates**: set the created and modified dates of files to the date from their metadata. **Extensions**: rename files whose contents don't match their extension (a PNG named .jpg, say), sidecars included. **Invalid**: list and remove empty, unreadable and cut-off photos and videos. |
 | **Statistics** | Overview, extensions, contents, by year and month, date sources, places, cameras, largest files and folders, problems. Double-click a place to list its files. |
@@ -34,6 +34,8 @@ The installer isn't code-signed, so Windows may warn you about it. To continue, 
 | **SQL** | Your own queries on the database, with examples. |
 
 Copy, move and rename use patterns: `{date:yyyy}\{date:MM}` sorts into year and month folders, and `{date:yyyy-MM-dd HH.mm.ss} {place}` names files by when and where they were taken. The tokens are `{name} {ext} {date} {date:format} {n} {n:000} {place} {region} {country} {camera} {folder} {kind} {width} {height}`. Every operation shows its plan first. Taken names get `_1`, `_2`, and files already copied are skipped, so a copy can be repeated. Moved and renamed files keep their database rows, and so do their XMP sidecars.
+
+The map uses OpenStreetMap tiles, so it needs an internet connection, and the Microsoft Edge WebView2 Runtime that comes with Windows 11. Online-only cloud files aren't previewed unless **Read cloud files** is ticked, since showing them would download them.
 
 ### Dates
 

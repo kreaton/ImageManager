@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         InitFix();
         InitPlaces();
         InitSql();
+        InitFilesPanel();
 
         Loaded += async (_, _) =>
         {
@@ -138,6 +139,8 @@ public partial class MainWindow : Window
             LoadStatisticsTab();
         if (Tabs.SelectedItem is TabItem { Header: "Places" })
             UpdateGeoStatus();
+        if (Tabs.SelectedItem is TabItem { Header: "Files" })
+            _ = StartMapAsync();
     }
 
     // ---------------------------------------------------------------- long operations
@@ -233,6 +236,7 @@ public partial class MainWindow : Window
             return;
         }
         SaveScanSettings();
+        SaveFilesPanel();
         _settings.Save();
         CloseStatistics();
     }
@@ -448,6 +452,7 @@ public partial class MainWindow : Window
         foreach (var grid in new[] { FilesGrid, DuplicatesGrid })
             if (grid.ItemsSource is List<FileRow> list && list.RemoveAll(r => ids.Contains(r.Id)) > 0)
                 grid.Items.Refresh();
+        ShowFilesOnMap(fit: false);
         if (FixGrid.ItemsSource is System.Collections.IList fixes)
         {
             foreach (var item in fixes.Cast<object>().Where(i => RowOf(i) is { } row && ids.Contains(row.Id)).ToList())
