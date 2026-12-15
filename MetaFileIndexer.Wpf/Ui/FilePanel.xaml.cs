@@ -149,7 +149,7 @@ public partial class FilePanel : UserControl
         try
         {
             _environment ??= CoreWebView2Environment.CreateAsync(null,
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MetaFileIndexer", "WebView2"));
+                Path.Combine(AppFolders.Data, "WebView2"));
             await Map.EnsureCoreWebView2Async(await _environment);
             // Serve the page from a virtual https origin so the tile server gets a proper Referer.
             Map.CoreWebView2.SetVirtualHostNameToFolderMapping("metafileindexer.local",

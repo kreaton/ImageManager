@@ -2,13 +2,12 @@ namespace MetaFileIndexer.Core.Geo;
 
 /// <summary>
 /// Where the GeoNames files and the index cache live, and how the index is built from them. By default the
-/// files are downloaded into <c>%LOCALAPPDATA%\MetaFileIndexer\GeoData</c> and the index is saved next to them
+/// files are downloaded into <c>%LOCALAPPDATA%\MetaFileIndexer.Data\GeoData</c> (<see cref="AppFolders.Data"/>) and the index is saved next to them
 /// as <c>index.bin</c>, so later starts load it in about half a second instead of building it again.
 /// </summary>
 public sealed class GeoData
 {
-    public static string DefaultFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MetaFileIndexer", "GeoData");
+    public static string DefaultFolder { get; } = Path.Combine(AppFolders.Data, "GeoData");
 
     /// <param name="sources">Folders, .zip and .txt files in priority order; empty means <see cref="DataFolder"/>.</param>
     /// <param name="dataFolder">Where downloads go; null means <see cref="DefaultFolder"/>.</param>

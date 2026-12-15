@@ -31,6 +31,8 @@ public partial class MainWindow
     {
         GeoPopulatedBox.IsChecked = _settings.PopulatedPlacesOnly;
         GeoAutoLoadBox.IsChecked = _settings.LoadGeoIndexAtStart;
+        // Sources named inside the old data folder moved with it.
+        _settings.GeoSources = _settings.GeoSources.Select(AppFolders.Relocate).ToList();
         _geoData = new GeoData(_settings.GeoSources);
         ShowGeoSources();
     }

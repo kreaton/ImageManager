@@ -23,7 +23,7 @@ Transitive dependencies (SQLitePCLRaw, XmpCore, KdTree and others) are pulled in
 
 | Data | Use | Licence | Source |
 |---|---|---|---|
-| GeoNames data dumps | Place names, positions, regions and countries, downloaded at the user's request into `%LOCALAPPDATA%\MetaFileIndexer\GeoData`, and the place names stored with each located file | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), © GeoNames | [www.geonames.org](https://www.geonames.org) · [download.geonames.org/export/dump](https://download.geonames.org/export/dump/) |
+| GeoNames data dumps | Place names, positions, regions and countries, downloaded at the user's request into `%LOCALAPPDATA%\MetaFileIndexer.Data\GeoData`, and the place names stored with each located file | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), © GeoNames | [www.geonames.org](https://www.geonames.org) · [download.geonames.org/export/dump](https://download.geonames.org/export/dump/) |
 | OpenStreetMap tiles | Background map of the Files tab, loaded at run time | Map data © OpenStreetMap contributors, ODbL 1.0; tiles subject to the OSMF Tile Usage Policy | [www.openstreetmap.org](https://www.openstreetmap.org/copyright) |
 
 No GeoNames data is included in this repository or the installer.
