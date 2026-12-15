@@ -24,8 +24,8 @@ public partial class MainWindow
         var path = "File.";
         if (FixDates.IsChecked == true)
         {
-            FixHelp.Text = "Sets each file's created and modified dates to its best date: the smallest plausible date in its metadata (EXIF, GPS, IPTC, XMP, QuickTime) " +
-                           "and its file dates, as ImageArchiver does. The contents aren't touched. The earlier dates are kept only in the Log tab, so save it if you want a record.";
+            FixHelp.Text = "Sets each file's created and modified dates to its best date: the smallest plausible date in its metadata (EXIF, GPS, IPTC, XMP, QuickTime). " +
+                           "Files with no metadata date are left out unless you include them. The contents aren't touched. The earlier dates are kept only in the Log tab, so save it if you want a record.";
             FixGrid.Columns.Add(new DataGridTextColumn { Header = "Created / modified → best date", Binding = new Binding(nameof(DateFix.Change)), Width = 330 });
             ApplyFixButton.Content = "Set dates of selected";
         }
@@ -60,14 +60,17 @@ public partial class MainWindow
         var filter = FixUseFilter.IsChecked == true ? CurrentFilter() : null;
         var database = _loadedDatabase;
         var fileDated = FixFileDated.IsChecked == true;
+        // Read the controls here: the search runs on another thread, which may not touch them.
+        var dates = FixDates.IsChecked == true;
+        var extensions = FixExtensions.IsChecked == true;
         System.Collections.IList? items = null;
         if (!await RunBusy("Looking...", async _ => items = await Task.Run<System.Collections.IList>(() =>
-                FixDates.IsChecked == true ? Fixes.FindDateFixes(database, filter, fileDated)
-                : FixExtensions.IsChecked == true ? Fixes.FindExtensionFixes(database, filter)
+                dates ? Fixes.FindDateFixes(database, filter, fileDated)
+                : extensions ? Fixes.FindExtensionFixes(database, filter)
                 : Fixes.FindInvalid(database, filter))))
             return;
         FixGrid.ItemsSource = items;
-        var unchecked_ = FixInvalid.IsChecked == true ? Fixes.UncheckedJpegs(database) : 0;
+        var unchecked_ = !dates && !extensions ? Fixes.UncheckedJpegs(database) : 0;
         FixStatus.Text = $"{items!.Count:N0} files" + (unchecked_ > 0 ? $" · {unchecked_:N0} JPEGs haven't been read to the end yet" : "");
         Status("");
     }
