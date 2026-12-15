@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MetaFileIndexer.Core/MetaFileIndexer.Core.csproj" />
+  <Project Path="MetaFileIndexer.Tests/MetaFileIndexer.Tests.csproj" />
+  <Project Path="MetaFileIndexer.Wpf/MetaFileIndexer.Wpf.csproj" />
+</Solution>

@@ -1,0 +1,64 @@
+using System.IO;
+using System.Text.Json;
+
+namespace MetaFileIndexer.Wpf;
+
+/// <summary>Remembered between runs, in %APPDATA%\MetaFileIndexer\settings.json.</summary>
+public sealed class Settings
+{
+    public string? DatabasePath { get; set; }
+    public List<string> RecentFolders { get; set; } = [];
+    public int Parallelism { get; set; }
+    public bool IncludeHidden { get; set; } = true;
+    public bool StoreAllTags { get; set; }
+    public bool VerifyJpegs { get; set; }
+    public bool ReadCloudFiles { get; set; }
+    public bool LocateWhileScanning { get; set; } = true;
+
+    /// <summary>GeoNames sources in priority order; empty means the download folder.</summary>
+    public List<string> GeoSources { get; set; } = [];
+    public bool PopulatedPlacesOnly { get; set; } = true;
+    public bool LoadGeoIndexAtStart { get; set; } = true;
+
+    public string? LastTargetFolder { get; set; }
+    public string FolderPattern { get; set; } = @"{date:yyyy}\{date:MM}";
+    public string RenamePattern { get; set; } = "{date:yyyy-MM-dd HH.mm.ss}";
+    public int DuplicateKeys { get; set; } = 4 | 32; // size and content
+    public bool SetDatesOnCopy { get; set; }
+
+    private static readonly string FilePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MetaFileIndexer", "settings.json");
+
+    public static Settings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new();
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+        }
+        return new();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    public void AddRecentFolder(string folder)
+    {
+        RecentFolders.RemoveAll(f => string.Equals(f, folder, StringComparison.OrdinalIgnoreCase));
+        RecentFolders.Insert(0, folder);
+        if (RecentFolders.Count > 15)
+            RecentFolders.RemoveRange(15, RecentFolders.Count - 15);
+    }
+}

@@ -1,0 +1,27 @@
+<Project>
+
+  <!--
+    Version: Major.Minor is set here by hand; the patch can be passed in as /p:BuildNumber=<n>
+    and stays 0 for local builds. While PreReleaseLabel is set, versions get it as a suffix.
+    The SDK appends the git commit to InformationalVersion, and the build time is stamped below.
+  -->
+  <PropertyGroup>
+    <MajorMinor>0.1</MajorMinor>
+    <PreReleaseLabel>beta</PreReleaseLabel>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
+    <Version>$(MajorMinor).$(BuildNumber)</Version>
+    <Version Condition="'$(PreReleaseLabel)' != ''">$(MajorMinor).$(BuildNumber)-$(PreReleaseLabel)</Version>
+    <!-- "s" is culture-invariant; a custom format would get the Danish "." time separator. -->
+    <BuildDate>$([System.DateTime]::UtcNow.ToString("s"))Z</BuildDate>
+    <Authors>Per Hejndorf</Authors>
+    <Copyright>Copyright © 2026 Per Hejndorf</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>BuildDate</_Parameter1>
+      <_Parameter2>$(BuildDate)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>
