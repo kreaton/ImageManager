@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        BuildTabStrip();
         DatabaseBox.Text = _settings.DatabasePath ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MetaFileIndexer.db");
 
@@ -42,7 +43,6 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            PlaceDatabaseBar();
             LoadDatabase();
             if (_settings.LoadGeoIndexAtStart)
                 await LoadGeoIndexAsync(force: false, quiet: true);
@@ -54,33 +54,58 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>Puts the database bar on the line of the tab headers, just right of them, and keeps it there.</summary>
-    private void PlaceDatabaseBar()
+    // ---------------------------------------------------------------- the title bar
+
+    /// <summary>A word on the title bar for each tab, kept in step with the selected tab.</summary>
+    private void BuildTabStrip()
     {
-        if (FindChild<System.Windows.Controls.Primitives.TabPanel>(Tabs) is not { } headers)
-            return;
-        void Place()
+        var style = (Style)FindResource("TitleTab");
+        foreach (var tab in Tabs.Items.OfType<TabItem>())
         {
-            // The panel may stretch across the window, so go by where the last header ends.
-            var end = Tabs.Items.OfType<TabItem>().Where(t => t.IsVisible)
-                .Select(t => t.TranslatePoint(new Point(t.ActualWidth, 0), (UIElement)DatabaseBar.Parent).X)
-                .DefaultIfEmpty(0).Max();
-            DatabaseBar.Margin = new Thickness(end + 24, 0, 0, 0);
-            DatabaseBar.Height = Math.Max(headers.ActualHeight, 32);
+            var word = new RadioButton { Content = tab.Header, Style = style, GroupName = "Tabs", Tag = tab, IsChecked = Tabs.SelectedItem == tab };
+            word.Checked += (_, _) => Tabs.SelectedItem = tab;
+            TabStrip.Children.Add(word);
         }
-        headers.SizeChanged += (_, _) => Place();
-        Place();
+        Tabs.SelectionChanged += (_, e) =>
+        {
+            if (e.Source == Tabs)
+                foreach (var word in TabStrip.Children.OfType<RadioButton>())
+                    word.IsChecked = word.Tag == Tabs.SelectedItem;
+        };
     }
 
-    private static T? FindChild<T>(DependencyObject parent) where T : DependencyObject
+    private void OnDatabaseButton(object sender, RoutedEventArgs e)
     {
-        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
-            if ((child as T ?? FindChild<T>(child)) is { } found)
-                return found;
-        }
-        return null;
+        DatabasePopup.IsOpen = true;
+        DatabaseBox.Focus();
+        DatabaseBox.SelectAll();
+    }
+
+    private void OnDatabaseTextChanged(object sender, TextChangedEventArgs e)
+    {
+        var name = Path.GetFileName(DatabasePath);
+        DatabaseName.Text = name.Length > 0 ? name : "No database";
+        DatabaseButton.ToolTip = DatabasePath.Length > 0 ? DatabasePath + "\nClick to change the database" : "Click to choose a database";
+    }
+
+    private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximize(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnCloseWindow(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>A maximized window reaches past the screen by its resize border; pull the content back inside.</summary>
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        var border = SystemParameters.WindowResizeBorderThickness;
+        WindowRoot.Margin = maximized
+            ? new Thickness(border.Left + 4, border.Top + 4, border.Right + 4, border.Bottom + 4)
+            : new Thickness(0);
+        MaximizeButton.Content = maximized ? "\uE923" : "\uE922";
+        MaximizeButton.ToolTip = maximized ? "Restore" : "Maximize";
+        System.Windows.Automation.AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
     }
 
     // ---------------------------------------------------------------- the database
@@ -104,6 +129,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true)
             return;
         DatabaseBox.Text = dialog.FileName;
+        DatabasePopup.IsOpen = false;
         LoadDatabase();
     }
 
@@ -116,7 +142,12 @@ public partial class MainWindow : Window
     private void OnDatabaseKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
+        {
             LoadDatabase();
+            DatabasePopup.IsOpen = false;
+        }
+        else if (e.Key == Key.Escape)
+            DatabasePopup.IsOpen = false;
     }
 
     /// <summary>Opens (creating if needed) the database in the box and refreshes every view of it.</summary>
@@ -221,7 +252,7 @@ public partial class MainWindow : Window
     private void SetBusy(bool busy, string? text)
     {
         Tabs.IsEnabled = !busy;
-        DatabaseBox.IsEnabled = !busy;
+        DatabaseBox.IsEnabled = DatabaseButton.IsEnabled = !busy;
         CancelButton.IsEnabled = busy;
         Progress.Visibility = busy ? Visibility.Visible : Visibility.Hidden;
         Progress.IsIndeterminate = true;

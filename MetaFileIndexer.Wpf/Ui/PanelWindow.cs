@@ -23,6 +23,7 @@ public sealed class PanelWindow : Window
         Title = "Meta File Indexer – map and preview";
         Icon = owner.Icon;
         Content = Panel;
+        FontSize = owner.FontSize;
         ShowInTaskbar = true;
 
         var main = Monitors.ForWindow(owner);
