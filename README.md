@@ -16,7 +16,7 @@ Meta File Indexer replaces File Database and ImageArchiver, which are retired, a
 
 **[Download the installer](https://github.com/kreaton/MetaFileIndexer/releases)**: open the newest release and run `MetaFileIndexer-win-Setup.exe`. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it. Meta File Indexer is in beta, so its releases are GitHub pre-releases.
 
-The installer isn't code-signed, so Windows may warn you about it. To continue, choose **More info → Run anyway**. The app updates itself in the background; the ⓘ button on the top bar has **Check for updates**.
+The installer isn't code-signed, so Windows may warn you about it. To continue, choose **More info → Run anyway**. The app updates itself in the background; the ⓘ button on the top bar has **Check for updates**. To upgrade by hand, run a newer `MetaFileIndexer-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
 
 ## How to use it
 
