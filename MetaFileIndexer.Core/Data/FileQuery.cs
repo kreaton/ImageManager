@@ -35,6 +35,9 @@ public sealed class FileRow
 
     public DateTime? BestDateValue => Schema.ParseLocal(BestDate);
 
+    /// <summary>The file's own modified date, in local time.</summary>
+    public DateTime? FileDateValue => Schema.ParseUtc(ModifiedUtc)?.ToLocalTime();
+
     /// <summary>
     /// "differs" when the best date isn't the file's own date (Explorer's Date modified, to within 2 seconds for
     /// file systems that round it), so a date taken from the metadata stands out; empty otherwise.

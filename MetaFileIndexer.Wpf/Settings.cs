@@ -26,12 +26,25 @@ public sealed class Settings
     public int DuplicateKeys { get; set; } = 4 | 32; // size and content
     public bool SetDatesOnCopy { get; set; }
 
+    // Export tab: every file of a kind into folders below an output folder.
+    public string? ExportFolder { get; set; }
+    public string ExportPattern { get; set; } = @"{yyyy}\{mm}";
+    public bool ExportUseFileDate { get; set; } = true;
+    /// <summary>0 images, 1 videos, 2 images and videos, 3 files matching the Files filters, 4 every file.</summary>
+    public int ExportFiles { get; set; }
+    public bool ExportMove { get; set; }
+    public bool ExportSkipExisting { get; set; } = true;
+    public bool ExportSetDates { get; set; }
+    public bool ExportSkipCloud { get; set; } = true;
+
     // Files tab: the map and preview panel.
     public bool ShowFilesPanel { get; set; } = true;
     public double FilesPanelWidth { get; set; } = 460;
     /// <summary>In a window of its own (on another screen when there is one) rather than beside the list.</summary>
     public bool FilesPanelPoppedOut { get; set; }
     public string? FilesPanelMonitor { get; set; }
+    /// <summary>The map part of the panel folded away, leaving the preview.</summary>
+    public bool FilesMapCollapsed { get; set; }
 
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MetaFileIndexer", "settings.json");

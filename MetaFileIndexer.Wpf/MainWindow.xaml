@@ -203,70 +203,6 @@
                 </ControlTemplate>
             </TabControl.Template>
 
-            <!-- ============================================================ Scan -->
-            <TabItem Header="Scan">
-                <DockPanel Margin="0,10,0,0">
-                    <Grid DockPanel.Dock="Top">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Folder" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <ComboBox x:Name="FolderBox" Grid.Column="1" IsEditable="True" IsTextSearchEnabled="False"
-                                  TextBoxBase.TextChanged="OnFolderChanged" ToolTip="The folder to scan, with everything below it" />
-                        <Button Grid.Column="2" Content="Browse..." Margin="8,0,0,0" MinWidth="96" Click="OnBrowseFolder" />
-                    </Grid>
-
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,0">
-                        <TextBlock Text="Parallel reads" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <ComboBox x:Name="ParallelBox" MinWidth="80" VerticalAlignment="Center"
-                                  ToolTip="How many files are read at once. Auto picks from the drive: 8 for SSDs and USB disks, 4 for spinning disks">
-                            <ComboBoxItem Content="Auto" Tag="0" />
-                            <ComboBoxItem Content="1" Tag="1" />
-                            <ComboBoxItem Content="2" Tag="2" />
-                            <ComboBoxItem Content="4" Tag="4" />
-                            <ComboBoxItem Content="8" Tag="8" />
-                            <ComboBoxItem Content="16" Tag="16" />
-                        </ComboBox>
-                        <TextBlock x:Name="DriveText" Style="{StaticResource Hint}" Margin="8,0,0,0" />
-                    </WrapPanel>
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,6,0,0">
-                        <CheckBox x:Name="LocateBox" Content="Add places" Margin="0,0,16,0"
-                                  ToolTip="Give every GPS position read its nearest place from the GeoNames index (see the Places tab)" />
-                        <CheckBox x:Name="HiddenBox" Content="Hidden and system files" Margin="0,0,16,0" ToolTip="Include files and folders marked hidden or system" />
-                        <CheckBox x:Name="VerifyBox" Content="Check JPEGs are complete" Margin="0,0,16,0"
-                                  ToolTip="Read JPEGs to the end, to find ones cut off by an interrupted copy or download. Reads far more than the headers" />
-                        <CheckBox x:Name="TagsBox" Content="Store all tags" Margin="0,0,16,0"
-                                  ToolTip="Besides the typed columns, store every raw EXIF, IPTC, XMP, QuickTime... tag as name/value rows. Makes the database much larger" />
-                        <CheckBox x:Name="CloudBox" Content="Read cloud files" Margin="0,0,16,0"
-                                  ToolTip="Also open OneDrive/iCloud/Dropbox placeholders to read their metadata. This makes the provider DOWNLOAD them" />
-                        <CheckBox x:Name="FullBox" Content="Full rescan" Margin="0,0,16,0"
-                                  ToolTip="Read every file again. Without it a rescan only reads files whose size or modified date changed, and removes the rows of files that are gone" />
-                    </WrapPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button x:Name="ScanButton" Content="Scan" MinWidth="110" Style="{StaticResource AccentButtonStyle}" Click="OnScan" />
-                        <TextBlock x:Name="GeoHint" Style="{StaticResource Hint}" Margin="16,0,0,0" />
-                    </StackPanel>
-
-                    <DockPanel DockPanel.Dock="Top" Margin="0,18,0,6">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Content="Rescan" Margin="8,0,0,0" Click="OnRescanRoot" ToolTip="Scan the selected folder again" />
-                            <Button Content="Remove from database" Margin="8,0,0,0" Click="OnRemoveRoot" ToolTip="Forget the selected folder. Its files stay where they are" />
-                        </StackPanel>
-                        <TextBlock Text="Folders in the database" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DataGrid x:Name="RootsGrid" SelectionMode="Single" MouseDoubleClick="OnRootDoubleClick">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Folder" Binding="{Binding Path}" Width="*" />
-                            <DataGridTextColumn Header="Files" Binding="{Binding Files, StringFormat=N0}" SortMemberPath="Files" ElementStyle="{StaticResource RightCell}" />
-                            <DataGridTextColumn Header="Size" Binding="{Binding Bytes, Converter={StaticResource Bytes}}" SortMemberPath="Bytes" ElementStyle="{StaticResource RightCell}" />
-                            <DataGridTextColumn Header="Last scan (UTC)" Binding="{Binding LastScan}" Width="200" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
-            </TabItem>
-
             <!-- ============================================================ Files -->
             <TabItem Header="Files">
                 <DockPanel Margin="0,10,0,0">
@@ -423,20 +359,95 @@
                     </StackPanel>
                     <TextBlock x:Name="FixHelp" DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8" />
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                        <Button Content="Find" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Click="OnFindFixes" />
+                        <Button Content="Preview" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Click="OnFindFixes"
+                                ToolTip="List the files to fix and what would change, without changing anything" />
+                        <Button x:Name="ApplyFixButton" Content="Apply to selected" MinWidth="140" Margin="8,0,0,0" Click="OnApplyFixes"
+                                ToolTip="With nothing selected, every file listed" />
                         <CheckBox x:Name="FixFileDated" Content="also files dated only by the file system" Margin="16,0,0,0" VerticalAlignment="Center"
                                   ToolTip="Their best date is the earlier of their own created and modified dates, so both would be set to it" />
                         <Button x:Name="CheckJpegsButton" Content="Check JPEGs now" Margin="16,0,0,0" Click="OnCheckJpegs"
                                 ToolTip="Read every JPEG not read to the end yet, to find the ones cut off before the end of their image data" />
                         <TextBlock x:Name="FixStatus" Style="{StaticResource Hint}" Margin="16,0,0,0" />
                     </StackPanel>
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button x:Name="ApplyFixButton" Content="Apply to selected" MinWidth="140" Click="OnApplyFixes"
-                                ToolTip="With nothing selected, every file listed" />
-                        <Button Content="Show in Explorer" Margin="16,0,8,0" Click="OnShowFile" />
-                        <Button Content="Export CSV..." Margin="0,0,8,0" Click="OnExportFixes" />
-                    </StackPanel>
                     <DataGrid x:Name="FixGrid" MouseDoubleClick="OnGridDoubleClick" />
+                </DockPanel>
+            </TabItem>
+
+            <!-- ============================================================ Export -->
+            <TabItem Header="Export">
+                <DockPanel Margin="0,10,0,0">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,10" TextWrapping="Wrap"
+                               Text="Writes every image (or every file of the kinds chosen) in the database to an output folder, sorted into folders by a pattern. The database knows where the copies went when the output folder is one of its scanned folders." />
+                    <Grid DockPanel.Dock="Top">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Output folder" VerticalAlignment="Center" Margin="0,0,12,8" />
+                        <TextBox x:Name="ExportFolderBox" Grid.Column="1" Margin="0,0,8,8" TextChanged="OnExportChanged" />
+                        <Button Grid.Column="2" Content="Browse..." MinWidth="96" Margin="0,0,0,8" Click="OnBrowseExportFolder" />
+
+                        <TextBlock Grid.Row="1" Text="Folders" VerticalAlignment="Center" Margin="0,0,12,8" />
+                        <ComboBox x:Name="ExportPatternBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8" IsEditable="True"
+                                  FontFamily="Cascadia Mono, Consolas" TextBoxBase.TextChanged="OnExportChanged" SelectionChanged="OnExportChanged"
+                                  ToolTip="The folders below the output folder, with \ between them. Pick an example or write your own">
+                            <ComboBoxItem Content="{}{yyyy}\{mm}" />
+                            <ComboBoxItem Content="{}{yyyy}\{mm}\{dd}" />
+                            <ComboBoxItem Content="{}{yyyy}\{yyyymmdd}" />
+                            <ComboBoxItem Content="{}{kind}\{yyyy}\{mm}\{location}" />
+                            <ComboBoxItem Content="{}{camera}\{contents}\{yyyy}\{mm}" />
+                            <ComboBoxItem Content="{}{country}\{region}\{place}\{yyyy}" />
+                            <ComboBoxItem Content="{}{yyyy}\{mm} {location}" />
+                        </ComboBox>
+                        <TextBlock x:Name="ExportPatternHelp" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                        <TextBlock Grid.Row="3" Text="Dates from" VerticalAlignment="Center" Margin="0,0,12,8" />
+                        <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,8">
+                            <RadioButton x:Name="ExportFileDate" Content="the file date (modified)" GroupName="ExportDate" Margin="0,0,16,0" Checked="OnExportChanged"
+                                         ToolTip="Explorer's Date modified of each file" />
+                            <RadioButton x:Name="ExportBestDate" Content="the best date (taken)" GroupName="ExportDate" Checked="OnExportChanged"
+                                         ToolTip="When a photo or video was taken, from its metadata; otherwise the earliest file date" />
+                        </StackPanel>
+                    </Grid>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBlock Text="Files" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <ComboBox x:Name="ExportKindsBox" MinWidth="160" Margin="0,0,16,0" SelectionChanged="OnExportChanged">
+                            <ComboBoxItem Content="Images" />
+                            <ComboBoxItem Content="Videos" />
+                            <ComboBoxItem Content="Images and videos" />
+                            <ComboBoxItem Content="Files matching the Files filters" />
+                            <ComboBoxItem Content="All files" />
+                        </ComboBox>
+                        <CheckBox x:Name="ExportSkipCloud" Content="leave out online-only cloud files" Margin="0,0,16,0" VerticalAlignment="Center"
+                                  Checked="OnExportChanged" Unchecked="OnExportChanged"
+                                  ToolTip="Copying an iCloud/OneDrive placeholder makes the provider download it" />
+                    </WrapPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <CheckBox x:Name="ExportMove" Content="Move instead of copy" Margin="0,0,16,0" Checked="OnExportChanged" Unchecked="OnExportChanged" />
+                        <CheckBox x:Name="ExportSkipExisting" Content="Skip files already there (same name and size)" Margin="0,0,16,0"
+                                  Checked="OnExportChanged" Unchecked="OnExportChanged" ToolTip="So an export can be repeated. Otherwise a name that is taken gets _1, _2 and so on" />
+                        <CheckBox x:Name="ExportSetDates" Content="Give copies their best date as created and modified date" Margin="0,0,16,0"
+                                  ToolTip="The files' contents are never changed" />
+                    </WrapPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,8">
+                        <Button Content="Preview" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Click="OnPreviewExport" ToolTip="List where every file would go, without writing anything" />
+                        <Button x:Name="ExportButton" Content="Export" MinWidth="110" Margin="8,0,0,0" Click="OnExport" />
+                        <TextBlock x:Name="ExportStatus" Style="{StaticResource Hint}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <DataGrid x:Name="ExportGrid" MouseDoubleClick="OnGridDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="File" Binding="{Binding File.Path}" Width="*" />
+                            <DataGridTextColumn Header="Becomes" Binding="{Binding Target}" Width="*" />
+                            <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="150" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </DockPanel>
             </TabItem>
 
@@ -624,6 +635,36 @@
                 </DockPanel>
             </TabItem>
 
+            <!-- ============================================================ SQL -->
+            <TabItem Header="SQL">
+                <DockPanel Margin="0,10,0,0">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Content="Run (Ctrl+Enter)" Margin="8,0,0,0" Style="{StaticResource AccentButtonStyle}" Click="OnRunSql" />
+                        <ComboBox x:Name="ExamplesBox" DockPanel.Dock="Right" MinWidth="240" SelectionChanged="OnExampleChosen" ToolTip="Example queries" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Read-only queries. Tables: roots, scans, files, file_dates, image_meta, media_meta, document_meta, executable_meta, locations, metadata_tags_view; view file_view has the usual columns in one place." />
+                    </DockPanel>
+                    <TextBox x:Name="SqlBox" DockPanel.Dock="Top" Height="110" AcceptsReturn="True" AcceptsTab="True"
+                             FontFamily="Cascadia Mono, Consolas" VerticalScrollBarVisibility="Auto" KeyDown="OnSqlKeyDown"
+                             Text="SELECT country, region, place, COUNT(*) AS files FROM file_view WHERE place IS NOT NULL GROUP BY 1, 2, 3 ORDER BY files DESC" />
+                    <TextBlock x:Name="SqlStatus" DockPanel.Dock="Top" Margin="4,6,0,6" TextWrapping="Wrap" />
+                    <DataGrid x:Name="SqlGrid" AutoGenerateColumns="True" />
+                </DockPanel>
+            </TabItem>
+
+            <!-- ============================================================ Log -->
+            <TabItem Header="Log">
+                <DockPanel Margin="0,10,0,0">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Save..." Margin="0,0,8,0" Click="OnSaveLog" />
+                        <Button Content="Clear" Click="OnClearLog" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="16,0,0,0"
+                                   Text="Every file changed, moved, renamed or deleted in this session, with old and new values." />
+                    </StackPanel>
+                    <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" />
+                </DockPanel>
+            </TabItem>
             <!-- ============================================================ Places -->
             <TabItem Header="Places">
                 <DockPanel Margin="0,10,0,0">
@@ -665,34 +706,67 @@
                 </DockPanel>
             </TabItem>
 
-            <!-- ============================================================ SQL -->
-            <TabItem Header="SQL">
+            <!-- ============================================================ Scan -->
+            <TabItem Header="Scan">
                 <DockPanel Margin="0,10,0,0">
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <Button DockPanel.Dock="Right" Content="Run (Ctrl+Enter)" Margin="8,0,0,0" Style="{StaticResource AccentButtonStyle}" Click="OnRunSql" />
-                        <ComboBox x:Name="ExamplesBox" DockPanel.Dock="Right" MinWidth="240" SelectionChanged="OnExampleChosen" ToolTip="Example queries" />
-                        <TextBlock Style="{StaticResource Hint}"
-                                   Text="Read-only queries. Tables: roots, scans, files, file_dates, image_meta, media_meta, document_meta, executable_meta, locations, metadata_tags_view; view file_view has the usual columns in one place." />
-                    </DockPanel>
-                    <TextBox x:Name="SqlBox" DockPanel.Dock="Top" Height="110" AcceptsReturn="True" AcceptsTab="True"
-                             FontFamily="Cascadia Mono, Consolas" VerticalScrollBarVisibility="Auto" KeyDown="OnSqlKeyDown"
-                             Text="SELECT country, region, place, COUNT(*) AS files FROM file_view WHERE place IS NOT NULL GROUP BY 1, 2, 3 ORDER BY files DESC" />
-                    <TextBlock x:Name="SqlStatus" DockPanel.Dock="Top" Margin="4,6,0,6" TextWrapping="Wrap" />
-                    <DataGrid x:Name="SqlGrid" AutoGenerateColumns="True" />
-                </DockPanel>
-            </TabItem>
+                    <Grid DockPanel.Dock="Top">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Folder" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <ComboBox x:Name="FolderBox" Grid.Column="1" IsEditable="True" IsTextSearchEnabled="False"
+                                  TextBoxBase.TextChanged="OnFolderChanged" ToolTip="The folder to scan, with everything below it" />
+                        <Button Grid.Column="2" Content="Browse..." Margin="8,0,0,0" MinWidth="96" Click="OnBrowseFolder" />
+                    </Grid>
 
-            <!-- ============================================================ Log -->
-            <TabItem Header="Log">
-                <DockPanel Margin="0,10,0,0">
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                        <Button Content="Save..." Margin="0,0,8,0" Click="OnSaveLog" />
-                        <Button Content="Clear" Click="OnClearLog" />
-                        <TextBlock Style="{StaticResource Hint}" Margin="16,0,0,0"
-                                   Text="Every file changed, moved, renamed or deleted in this session, with old and new values." />
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,0">
+                        <TextBlock Text="Parallel reads" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox x:Name="ParallelBox" MinWidth="80" VerticalAlignment="Center"
+                                  ToolTip="How many files are read at once. Auto picks from the drive: 8 for SSDs and USB disks, 4 for spinning disks">
+                            <ComboBoxItem Content="Auto" Tag="0" />
+                            <ComboBoxItem Content="1" Tag="1" />
+                            <ComboBoxItem Content="2" Tag="2" />
+                            <ComboBoxItem Content="4" Tag="4" />
+                            <ComboBoxItem Content="8" Tag="8" />
+                            <ComboBoxItem Content="16" Tag="16" />
+                        </ComboBox>
+                        <TextBlock x:Name="DriveText" Style="{StaticResource Hint}" Margin="8,0,0,0" />
+                    </WrapPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,6,0,0">
+                        <CheckBox x:Name="LocateBox" Content="Add places" Margin="0,0,16,0"
+                                  ToolTip="Give every GPS position read its nearest place from the GeoNames index (see the Places tab)" />
+                        <CheckBox x:Name="HiddenBox" Content="Hidden and system files" Margin="0,0,16,0" ToolTip="Include files and folders marked hidden or system" />
+                        <CheckBox x:Name="VerifyBox" Content="Check JPEGs are complete" Margin="0,0,16,0"
+                                  ToolTip="Read JPEGs to the end, to find ones cut off by an interrupted copy or download. Reads far more than the headers" />
+                        <CheckBox x:Name="TagsBox" Content="Store all tags" Margin="0,0,16,0"
+                                  ToolTip="Besides the typed columns, store every raw EXIF, IPTC, XMP, QuickTime... tag as name/value rows. Makes the database much larger" />
+                        <CheckBox x:Name="CloudBox" Content="Read cloud files" Margin="0,0,16,0"
+                                  ToolTip="Also open OneDrive/iCloud/Dropbox placeholders to read their metadata. This makes the provider DOWNLOAD them" />
+                        <CheckBox x:Name="FullBox" Content="Full rescan" Margin="0,0,16,0"
+                                  ToolTip="Read every file again. Without it a rescan only reads files whose size or modified date changed, and removes the rows of files that are gone" />
+                    </WrapPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button x:Name="ScanButton" Content="Scan" MinWidth="110" Style="{StaticResource AccentButtonStyle}" Click="OnScan" />
+                        <TextBlock x:Name="GeoHint" Style="{StaticResource Hint}" Margin="16,0,0,0" />
                     </StackPanel>
-                    <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
-                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" />
+
+                    <DockPanel DockPanel.Dock="Top" Margin="0,18,0,6">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="Rescan" Margin="8,0,0,0" Click="OnRescanRoot" ToolTip="Scan the selected folder again" />
+                            <Button Content="Remove from database" Margin="8,0,0,0" Click="OnRemoveRoot" ToolTip="Forget the selected folder. Its files stay where they are" />
+                        </StackPanel>
+                        <TextBlock Text="Folders in the database" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DataGrid x:Name="RootsGrid" SelectionMode="Single" MouseDoubleClick="OnRootDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Folder" Binding="{Binding Path}" Width="*" />
+                            <DataGridTextColumn Header="Files" Binding="{Binding Files, StringFormat=N0}" SortMemberPath="Files" ElementStyle="{StaticResource RightCell}" />
+                            <DataGridTextColumn Header="Size" Binding="{Binding Bytes, Converter={StaticResource Bytes}}" SortMemberPath="Bytes" ElementStyle="{StaticResource RightCell}" />
+                            <DataGridTextColumn Header="Last scan (UTC)" Binding="{Binding LastScan}" Width="200" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </DockPanel>
             </TabItem>
         </TabControl>

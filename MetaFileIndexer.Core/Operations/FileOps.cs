@@ -93,7 +93,7 @@ public static class FileOps
     /// <c>{date:yyyy}\{date:MM}</c>. A name that is taken gets _1, _2 and so on.
     /// </summary>
     public static List<PlannedMove> PlanTransfer(IReadOnlyList<FileRow> files, string targetFolder, string? folderPattern,
-        string? namePattern = null)
+        string? namePattern = null, PatternDate dates = PatternDate.Best)
     {
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var plan = new List<PlannedMove>();
@@ -103,8 +103,8 @@ public static class FileOps
         {
             counter++;
             var folder = string.IsNullOrWhiteSpace(folderPattern) ? root
-                : Path.Combine(root, NamePattern.Expand(folderPattern, file, counter, allowFolders: true));
-            var name = string.IsNullOrWhiteSpace(namePattern) ? file.Name : NamePattern.NewName(namePattern, file, counter);
+                : Path.Combine(root, NamePattern.Expand(folderPattern, file, counter, allowFolders: true, dates));
+            var name = string.IsNullOrWhiteSpace(namePattern) ? file.Name : NamePattern.NewName(namePattern, file, counter, dates);
             var target = Path.Combine(folder, name);
             if (target.Equals(file.Path, StringComparison.OrdinalIgnoreCase))
                 continue;

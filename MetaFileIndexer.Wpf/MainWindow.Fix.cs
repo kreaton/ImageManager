@@ -123,7 +123,4 @@ public partial class MainWindow
         DatabaseChanged();
         OnFindFixes(sender, e);
     }
-
-    private void OnExportFixes(object sender, RoutedEventArgs e) =>
-        ExportCsv((FixGrid.ItemsSource as System.Collections.IEnumerable)?.Cast<object>().Select(RowOf).OfType<FileRow>() ?? [], "Fixes");
 }

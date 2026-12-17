@@ -37,6 +37,7 @@ public partial class MainWindow : Window
         InitFiles();
         InitDuplicates();
         InitFix();
+        InitExport();
         InitPlaces();
         InitSql();
         InitFilesPanel();
@@ -44,6 +45,9 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             LoadDatabase();
+            // Nothing scanned yet: start where the scanning is.
+            if (RootsGrid.ItemsSource is System.Collections.ICollection { Count: 0 })
+                Tabs.SelectedItem = Tabs.Items.OfType<TabItem>().First(t => (string)t.Header == "Scan");
             if (_settings.LoadGeoIndexAtStart)
                 await LoadGeoIndexAsync(force: false, quiet: true);
         };
@@ -295,6 +299,7 @@ public partial class MainWindow : Window
             return;
         }
         SaveScanSettings();
+        SaveExportSettings();
         SaveFilesPanel();
         _closingPanelWindow = true; // the panel's window closes with this one, and opens again next time
         _settings.Save();
@@ -362,7 +367,7 @@ public partial class MainWindow : Window
         Text("Contents", nameof(FileRow.ContentType), 75);
         Text("Camera", nameof(FileRow.Camera), 140);
         Text("Pixels", nameof(FileRow.Dimensions), 95, sort: nameof(FileRow.Width));
-        Text("Place", nameof(FileRow.Location), 220);
+        Text("Location", nameof(FileRow.Location), 220);
         Text("Problem", nameof(FileRow.Problem), 140);
         if (withFolder)
             Text("Folder", nameof(FileRow.Directory), 400);
@@ -382,6 +387,7 @@ public partial class MainWindow : Window
         FileRow row => row,
         DateFix fix => fix.File,
         ExtensionFix fix => fix.File,
+        PlanWindow.PreviewRow preview => preview.File,
         _ => null,
     };
 
@@ -415,6 +421,7 @@ public partial class MainWindow : Window
         "Files" => FilesGrid,
         "Duplicates" => DuplicatesGrid,
         "Fix" => FixGrid,
+        "Export" => ExportGrid,
         _ => null,
     };
 

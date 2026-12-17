@@ -6,13 +6,24 @@
     <!-- The map of the listed files and a preview of the selected one. Docked beside the Files list the map is on top
          (Wide = false); in a window of its own the preview is on the left and the map on the right (Wide = true). -->
     <Grid x:Name="Root">
-        <Border x:Name="MapArea" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
-            <Grid>
-                <wv2:WebView2 x:Name="Map" />
-                <TextBlock x:Name="MapMessage" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="12"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" Text="Loading the map..." />
-            </Grid>
-        </Border>
+        <DockPanel x:Name="MapArea">
+            <!-- Folds the map away (and out again), leaving the preview the room -->
+            <Button x:Name="MapFoldButton" DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,4" Padding="6,2" Click="OnFoldMap"
+                    Background="Transparent" BorderThickness="0">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="MapFoldArrow" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70D;" FontSize="10"
+                               VerticalAlignment="Center" Margin="0,1,6,0" />
+                    <TextBlock Text="Map" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Border x:Name="MapBorder" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <wv2:WebView2 x:Name="Map" />
+                    <TextBlock x:Name="MapMessage" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="12"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Text="Loading the map..." />
+                </Grid>
+            </Border>
+        </DockPanel>
         <GridSplitter x:Name="PanelSplitter" Background="Transparent" />
         <DockPanel x:Name="PreviewArea">
             <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">

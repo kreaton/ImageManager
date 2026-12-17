@@ -26,6 +26,7 @@ public partial class FilePanel : UserControl
     private int _selectedCount;
     private int _previewVersion;
     private bool _wide;
+    private bool _mapCollapsed;
     /// <summary>Shared by the docked and the popped-out panel, so a turned photo stays turned in both.</summary>
     private static readonly Dictionary<string, int> _rotation = new(StringComparer.OrdinalIgnoreCase);
 
@@ -47,15 +48,44 @@ public partial class FilePanel : UserControl
         }
     }
 
+    /// <summary>The map folded away to its header, so the preview has all the room.</summary>
+    public bool MapCollapsed
+    {
+        get => _mapCollapsed;
+        set
+        {
+            if (_mapCollapsed == value)
+                return;
+            _mapCollapsed = value;
+            Layout();
+        }
+    }
+
+    /// <summary>The map was folded in or out with its arrow.</summary>
+    public event Action<bool>? MapCollapsedChanged;
+
+    private void OnFoldMap(object sender, RoutedEventArgs e)
+    {
+        MapCollapsed = !MapCollapsed;
+        MapCollapsedChanged?.Invoke(MapCollapsed);
+    }
+
     private void Layout()
     {
+        MapBorder.Visibility = _mapCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        PanelSplitter.Visibility = _mapCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        // Down when open, pointing the way it would go: right when folded (towards where the map was, in a wide panel left).
+        MapFoldArrow.Text = !_mapCollapsed ? "\uE70D" : _wide ? "\uE76B" : "\uE76C";
+        MapFoldButton.ToolTip = _mapCollapsed ? "Show the map" : "Fold the map away";
         Root.RowDefinitions.Clear();
         Root.ColumnDefinitions.Clear();
         if (_wide)
         {
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star), MinWidth = 200 });
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 200 });
+            Root.ColumnDefinitions.Add(_mapCollapsed
+                ? new ColumnDefinition { Width = GridLength.Auto }
+                : new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 200 });
             Place(PreviewArea, 0, 0);
             Place(PanelSplitter, 0, 1);
             Place(MapArea, 0, 2);
@@ -67,7 +97,9 @@ public partial class FilePanel : UserControl
         }
         else
         {
-            Root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star), MinHeight = 120 });
+            Root.RowDefinitions.Add(_mapCollapsed
+                ? new RowDefinition { Height = GridLength.Auto }
+                : new RowDefinition { Height = new GridLength(3, GridUnitType.Star), MinHeight = 120 });
             Root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 120 });
             Place(MapArea, 0, 0);

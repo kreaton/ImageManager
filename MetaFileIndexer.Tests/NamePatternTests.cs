@@ -15,6 +15,8 @@ public class NamePatternTests
         Place = place,
         Country = place is null ? null : "Denmark",
         Camera = "Apple iPhone 6",
+        ContentType = "jpeg",
+        ModifiedUtc = "2019-12-31T23:30:00.000Z",
     };
 
     [Theory]
@@ -42,4 +44,18 @@ public class NamePatternTests
     [Fact]
     public void Folder_patterns_keep_their_separators() =>
         Assert.Equal(@"2021\03", NamePattern.Expand(@"{date:yyyy}\{date:MM}", File(), 1, allowFolders: true));
+
+    [Fact]
+    public void Date_parts_take_the_best_date_or_the_file_date()
+    {
+        var file = File(place: "Aarhus");
+        var modified = new DateTime(2019, 12, 31, 23, 30, 0, DateTimeKind.Utc).ToLocalTime();
+        Assert.Equal(@"image\2021\03\Aarhus, Denmark", NamePattern.Expand(@"{kind}\{yyyy}\{mm}\{location}", file, 1, allowFolders: true));
+        Assert.Equal($@"Apple iPhone 6\jpeg\{modified:yyyy}\{modified:MM}\{modified:yyyyMMdd}",
+            NamePattern.Expand(@"{camera}\{contents}\{yyyy}\{mm}\{yyyymmdd}", file, 1, allowFolders: true, PatternDate.File));
+    }
+
+    [Fact]
+    public void A_missing_location_has_a_word_of_its_own() =>
+        Assert.Equal("nolocation", NamePattern.Expand("{location}", File(), 1));
 }

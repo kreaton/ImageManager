@@ -8,7 +8,7 @@
 
 <img src="MetaFileIndexer.Wpf/Assets/MetaFileIndexer-256.png" alt="Meta File Indexer icon" width="96" align="right" />
 
-**Index a folder tree into a SQLite database of files, metadata and places, then find duplicates, fix dates and extensions, and sort, copy, move and rename files from it.**
+**Index a folder tree into a SQLite database of files, metadata and places, then find photos on a map, sort them into folders by date, camera or place, find duplicates, and fix dates and extensions.**
 
 Meta File Indexer replaces File Database and ImageArchiver, which are retired, and takes the place lookup and map from GeoLookup. It scans a folder and records every file with the metadata it can read from photos, video, music, PDFs, Office documents and programs. It also records the best date for each photo or video, and where it was taken, as a GeoNames place found from its GPS position. Everything else works from that database, so it is fast even on a slow or large drive.
 
@@ -18,26 +18,104 @@ Meta File Indexer replaces File Database and ImageArchiver, which are retired, a
 
 The installer isn't code-signed, so Windows may warn you about it. To continue, choose **More info → Run anyway**. The app updates itself in the background; the ⓘ button on the top bar has **Check for updates**. To upgrade by hand, run a newer `MetaFileIndexer-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
 
-## How to use it
+## Quickstart
 
-The tabs are along the coloured bar at the top of the window, next to the name of the database they all work on: click the name to type another path or **Choose...** a file (a new name creates an empty database).
+Sort a photo library into year and month folders in five minutes:
 
-1. **Places** (optional, once): choose **Download** to get the GeoNames place files (about 12 MB for every town of 1,000+ inhabitants worldwide; you can add whole countries for more detail), then **Load index**. The first load builds the index, about 2 seconds; later loads read the saved one.
-2. **Scan**: choose a folder and **Scan**. One database can hold several folders. Scanning again reads only files whose size or modified date changed and removes the rows of files that are gone; **Rescan** in the list does this for a folder already in the database.
-3. Work from the database:
+1. Run the installer, start **Meta File Indexer**, and keep the suggested database (`Documents\MetaFileIndexer.db`).
+2. On **Scan**, **Browse...** to your photo folder and click **Scan**. Wait for the count at the bottom to finish.
+3. On **Files**, click **Search** to list everything found. Click a dot on the map or a row to preview a photo.
+4. On **Export**, **Browse...** to an empty output folder, keep the pattern `{yyyy}\{mm}` and **Images**, and click **Preview** to see where every photo will go.
+5. Click **Export**. Your photos are copied (never moved, unless you tick **Move instead of copy**) into `2021\03`, `2021\04` and so on. Run it again later and only new photos are copied.
 
-| Tab | What it does |
+Optional: on **Places**, **Download from GeoNames...** and **Load index** before you scan, so photos with GPS get a place name you can filter, sort and export by.
+
+## Getting started
+
+The tabs are along the coloured bar at the top of the window: **Files, Duplicates, Fix, Export, Statistics, SQL, Log, Places, Scan**. Next to them is the name of the database they all work on. Click it to type another path or **Choose...** a file; a new name creates an empty database. The first time, the app opens on **Scan**.
+
+1. **Get place names (optional, once).** On **Places**, choose **Download from GeoNames...** to get the place files: about 12 MB for every town of 1,000+ inhabitants worldwide, and you can add whole countries for every village and hill. Then **Load index**. The first load builds the index in about 2 seconds; later loads read the saved one.
+2. **Scan a folder.** On **Scan**, choose a folder and **Scan**. One database can hold several folders. Scanning again reads only the files whose size or modified date changed, and drops the rows of files that are gone. **Rescan** in the list does this for a folder already in the database.
+3. **Work from the database.** Everything below reads the database, not the disk, so it is quick even on a slow or very large drive.
+
+## What you can do
+
+### Find photos and see where they were taken
+
+On **Files**, filter by name (wildcards such as `IMG_*.jpg`), folder, extensions, kind, size, date, country, region, place, camera, GPS, invalid files or your own SQL condition, then **Search** (or press Enter in any box). The **Location** column shows place, region and country together. The **File date** column says *differs* when the best date isn't the file's own modified date, so dates found in the metadata stand out.
+
+Beside the list, a map shows every listed file with a GPS position; click a dot to select its file. Below it is a preview of the selected file; rotate it with the buttons, R or L (for viewing only, the file isn't changed).
+
+- **▾ Map** folds the map away so the preview gets all the room, and opens it again.
+- **Map and preview** hides or shows the whole panel.
+- **Other screen** moves the map and preview to a window of their own, maximized on your second screen when you have one, with the photo on the left and the map on the right. It keeps following the list; **Dock**, closing it or Esc puts it back.
+- **Fullscreen** (F11, or double-click the preview) browses the listed photos from the selected one, or only the selected ones. ←/→ step, R/L rotate the view, Esc closes.
+
+The map uses OpenStreetMap tiles, so it needs an internet connection and the Microsoft Edge WebView2 Runtime that comes with Windows 11.
+
+### Sort all your photos into folders by date, camera or place
+
+On **Export**, choose an output folder and a folder pattern, for example:
+
+| Pattern | Gives |
 |---|---|
-| **Files** | Filter by name (wildcards), folder, extensions, kind, size, date, country, region, place, camera, GPS or problems, or with your own SQL condition. The **File date** column says *differs* when the best date isn't the file's own modified date, so dates found in the metadata stand out. Open, show in Explorer, export CSV, delete (to the Recycle Bin), copy, move or bulk rename the selected or all listed files. Beside the list, a map shows every listed file with a GPS position (click a dot to select its file) above a preview of the selected one (rotate it with the buttons, R or L, for viewing only). **Other screen** moves the map and preview to a window of their own, maximized on your second screen when you have one, with the photo on the left and the map on the right; it keeps following the list, and **Dock** (or closing it, or Esc) puts it back. **Fullscreen** (F11, or double-click the preview) browses the listed photos from there, or only the selected ones; ←/→ step, R/L rotate the view, Esc closes. |
-| **Duplicates** | Group files by the same name, name without extension, size, date taken, camera and/or contents. **Hash probable matches** computes SHA-256 only for files in a group, stores it in the database and narrows the groups to real copies. **Select extra copies** keeps the best one of each group: no problem first, then the earliest date, then the shortest path. |
-| **Fix** | **Dates**: set the created and modified dates of files to the date from their metadata. **Extensions**: rename files whose contents don't match their extension (a PNG named .jpg, say), sidecars included. **Invalid**: list and remove empty, unreadable and cut-off photos and videos. |
-| **Statistics** | Overview, extensions, contents, by year and month, date sources, places, cameras, largest files and folders, problems. Double-click a place to list its files. |
-| **Places** | The GeoNames files and index, and **Add places** for positions scanned before an index was loaded, or again after changing it. |
-| **SQL** | Your own queries on the database, with examples. |
+| `{yyyy}\{mm}` | `2021\03` |
+| `{yyyy}\{mm}\{dd}` | `2021\03\14` |
+| `{yyyy}\{yyyymmdd}` | `2021\20210314` |
+| `{kind}\{yyyy}\{mm}\{location}` | `image\2021\03\Aarhus, Midtjylland, Denmark` |
+| `{camera}\{contents}\{yyyy}\{mm}` | `Apple iPhone 12\heif\2021\03` |
+| `{country}\{region}\{place}\{yyyy}` | `Denmark\Midtjylland\Aarhus\2021` |
 
-Copy, move and rename use patterns: `{date:yyyy}\{date:MM}` sorts into year and month folders, and `{date:yyyy-MM-dd HH.mm.ss} {place}` names files by when and where they were taken. The tokens are `{name} {ext} {date} {date:format} {n} {n:000} {place} {region} {country} {camera} {folder} {kind} {width} {height}`. Every operation shows its plan first. Taken names get `_1`, `_2`, and files already copied are skipped, so a copy can be repeated. Moved and renamed files keep their database rows, and so do their XMP sidecars.
+Then pick which files: **Images** (the default), **Videos**, **Images and videos**, **Files matching the Files filters**, or **All files**. Choose whether the dates come from **the file date** (Explorer's Date modified, the default) or **the best date** (when the photo was taken).
 
-The map uses OpenStreetMap tiles, so it needs an internet connection, and the Microsoft Edge WebView2 Runtime that comes with Windows 11. Online-only cloud files aren't previewed unless **Read cloud files** is ticked, since showing them would download them.
+**Preview** lists where every file would go, without writing anything; **Export** copies them (or moves them, with **Move instead of copy**). Files already in the output folder are left alone. With **Skip files already there** ticked, an export can be repeated and copies only what is new. Online-only iCloud/OneDrive files are left out by default, since copying them would download them. Files without a value go to a folder of their own, such as `nodate`, `nolocation` or `nocamera`.
+
+### Copy, move or rename a few files
+
+On **Files**, select files (or none, for every file listed) and choose **Copy to...**, **Move to...** or **Rename...**. You can sort them into folders with a pattern and give them new names, such as `{date:yyyy-MM-dd HH.mm.ss} {place}`. Every operation shows its plan first.
+
+### Find and remove duplicates
+
+On **Duplicates**, tick what copies have in common: name, name without extension, size, date taken, camera and/or contents, then **Find**. **Hash probable matches** computes SHA-256 only for files in a group, stores it, and with **contents** ticked narrows the groups to real copies. **Select extra copies** keeps the best one of each group (no problem first, then the earliest date, then the shortest path) and selects the rest, ready to delete to the Recycle Bin or move away.
+
+### Fix wrong dates, wrong extensions and broken files
+
+On **Fix**, choose what to fix and **Preview** to list the files and what would change, then **Apply** to the selected files (or every file listed):
+
+- **Dates**: set the created and modified dates of files to the date taken from their metadata. Handy after a copy or download reset them.
+- **Extensions**: rename files whose contents don't fit their extension (a PNG or HEIC named .jpg, say), XMP sidecars included.
+- **Invalid files**: list and delete empty, unreadable and cut-off photos and videos. **Check JPEGs now** reads JPEGs to the end to find the cut-off ones.
+
+Tick **only files matching the Files filters** to fix just part of the database.
+
+### See what is on a drive
+
+**Statistics** has an overview, and files by kind, extension, contents, year, month, date source, place and camera, the largest files and folders, and problems. Double-click a place to list its files, or a file or folder to show it in Explorer.
+
+### Ask your own questions
+
+**SQL** runs your own read-only queries on the database, with examples to start from. See [The database](#the-database) for the tables.
+
+### Keep a record
+
+**Log** lists every file changed, moved, renamed or deleted in this session, with the old and new values. **Save...** keeps it as a text file.
+
+## Reference
+
+### Patterns
+
+Copy, move, rename and Export use the same tokens:
+
+| Token | Becomes |
+|---|---|
+| `{yyyy}` `{yy}` `{mm}` `{dd}` `{yyyymmdd}` | Parts of the date |
+| `{date}` `{date:format}` | The date as `yyyyMMdd_HHmmss`, or in any .NET format such as `{date:yyyy-MM-dd HH.mm.ss}` |
+| `{place}` `{region}` `{country}` `{location}` | Where it was taken; `{location}` is all three |
+| `{camera}` `{kind}` `{contents}` | Camera make and model, kind (image, video...), what the first bytes say the file is (jpeg, heif, png...) |
+| `{name}` `{ext}` `{folder}` `{width}` `{height}` | Name without extension, extension, parent folder's name, pixels |
+| `{n}` `{n:000}` | A counter |
+
+In a folder pattern `\` separates folders. A name that is taken gets `_1`, `_2` and so on. A new name without `{ext}` keeps its extension. Moved and renamed files keep their database rows, and so do their XMP sidecars.
 
 ### Dates
 
@@ -47,11 +125,12 @@ Each photo or video gets one best date: the earliest plausible date from its EXI
 
 | Option | What it does |
 |---|---|
-| Add places | Looks up the GeoNames place of every GPS position while scanning (needs the index loaded). Without an index, positions are still stored. |
+| Add places | Looks up the GeoNames place of every GPS position while scanning (needs the index loaded). Without an index, positions are still stored; **Add missing places** on **Places** does it later. |
 | Parallel reads | How many files are read at once. **Auto** asks Windows about the drive: 8 for SSDs and USB disks, 4 for spinning disks. |
 | Check JPEGs are complete | Reads JPEGs to the end to find cut-off ones. Slower; can also be done later from **Fix**. |
 | Store all tags | Also keeps every raw tag found, as name/value rows. |
-| Read cloud files | Also opens OneDrive/iCloud/Dropbox placeholders. **This makes the provider download them.** Off by default: placeholders still get their name, size and dates. |
+| Read cloud files | Also opens OneDrive/iCloud/Dropbox placeholders. **This makes the provider download them.** Off by default: placeholders still get their name, size and dates, but aren't previewed. |
+| Full rescan | Reads every file again, not only the changed ones. |
 
 ## Where things are kept
 
