@@ -1,6 +1,6 @@
 # Meta File Indexer
 
-[![Release](https://img.shields.io/github/v/release/kreaton/MetaFileIndexer?include_prereleases)](https://github.com/kreaton/MetaFileIndexer/releases)
+[![Release](https://img.shields.io/github/v/release/kreaton/MetaFileIndexer)](https://github.com/kreaton/MetaFileIndexer/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![.NET 10](https://img.shields.io/badge/.NET-10-lightgrey)
@@ -14,7 +14,7 @@ Meta File Indexer replaces File Database and ImageArchiver, which are retired, a
 
 ## Install
 
-**[Download the installer](https://github.com/kreaton/MetaFileIndexer/releases)**: open the newest release and run `MetaFileIndexer-win-Setup.exe`. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it. Meta File Indexer is in beta, so its releases are GitHub pre-releases.
+**[Download the installer](https://github.com/kreaton/MetaFileIndexer/releases)**: open the newest release and run `MetaFileIndexer-win-Setup.exe`. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
 
 The installer isn't code-signed, so Windows may warn you about it. To continue, choose **More info → Run anyway**. The app updates itself in the background; the ⓘ button on the top bar has **Check for updates**. To upgrade by hand, run a newer `MetaFileIndexer-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
 
@@ -168,7 +168,7 @@ dotnet build MetaFileIndexer.slnx
 dotnet test MetaFileIndexer.Tests
 ```
 
-Every push to `main` builds a new release: `.github/workflows/release.yml` runs the tests, then `MetaFileIndexer.Wpf/BuildRelease.ps1`, which publishes the app, packs it with [Velopack](https://velopack.io) and uploads it as a GitHub pre-release. `.\MetaFileIndexer.Wpf\BuildRelease.ps1 -LocalOnly` builds an installer without uploading. The icon is drawn in code: `dotnet run tools/make-icon.cs -- MetaFileIndexer.Wpf/Assets`.
+Every push to `main` builds a new release: `.github/workflows/release.yml` runs the tests, then `MetaFileIndexer.Wpf/BuildRelease.ps1`, which publishes the app, packs it with [Velopack](https://velopack.io) and uploads it as a GitHub release. Major.Minor is set in `Directory.Build.props` and the patch counts up from the last release; a `PreReleaseLabel` there (such as `beta`) makes the releases GitHub pre-releases. `.\MetaFileIndexer.Wpf\BuildRelease.ps1 -LocalOnly` builds an installer without uploading. The icon is drawn in code: `dotnet run tools/make-icon.cs -- MetaFileIndexer.Wpf/Assets`.
 
 Projects: `MetaFileIndexer.Core` (scanning, database, geo index, operations; no UI), `MetaFileIndexer.Wpf` (the app), `MetaFileIndexer.Tests` (xUnit, on generated files and synthetic GeoNames data). `Scanner.RunAsync` is a plain API, so a future watcher or service can keep a database up to date by calling it.
 
