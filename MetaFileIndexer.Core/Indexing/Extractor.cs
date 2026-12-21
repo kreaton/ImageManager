@@ -24,13 +24,14 @@ internal static class Extractor
     /// <summary>True for cloud placeholders and other files that shouldn't be opened without asking.</summary>
     public static bool IsCloudFile(FileAttributes attributes) => (attributes & CloudAttributes) != 0;
 
-    public static ProcessedFile Process(FoundFile file, bool storeAllTags, bool readCloudFiles, bool verifyJpegs = false)
+    public static ProcessedFile Process(FoundFile file, bool storeAllTags, bool readCloudFiles, bool verifyJpegs = false,
+        bool checkQuality = false)
     {
         var extension = FileKinds.ExtensionOf(file.Name);
         var result = new ProcessedFile { File = file, Extension = extension, Kind = FileKinds.Of(extension) };
         try
         {
-            Read(result, storeAllTags, readCloudFiles, verifyJpegs);
+            Read(result, storeAllTags, readCloudFiles, verifyJpegs, checkQuality);
         }
         finally
         {
@@ -39,7 +40,7 @@ internal static class Extractor
         return result;
     }
 
-    private static void Read(ProcessedFile result, bool storeAllTags, bool readCloudFiles, bool verifyJpegs)
+    private static void Read(ProcessedFile result, bool storeAllTags, bool readCloudFiles, bool verifyJpegs, bool checkQuality)
     {
         var file = result.File;
         var extension = result.Extension;
@@ -59,6 +60,8 @@ internal static class Extractor
         var errors = new List<string>();
         if (media)
             Try(errors, "content", () => CheckContent(result, verifyJpegs));
+        if (checkQuality && ImageQuality.Supports(extension))
+            CheckQuality(result);
         if (!FileKinds.HasReader(extension))
         {
             if (errors.Count > 0)
@@ -115,6 +118,29 @@ internal static class Extractor
         {
             result.Problem = JpegCheck(stream);
             result.FullCheck = true;
+        }
+    }
+
+    /// <summary>
+    /// Decodes a photo and measures its sharpness, brightness and contrast. A file that can't be decoded gets the reason
+    /// instead, so it isn't tried again on every rescan.
+    /// </summary>
+    private static void CheckQuality(ProcessedFile result)
+    {
+        result.QualityChecked = true;
+        if (result.Problem is { } problem)
+        {
+            result.QualityError = problem;
+            return;
+        }
+        try
+        {
+            using var stream = OpenRead(result.File.Path);
+            result.Quality = ImageQuality.Check(stream);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            result.QualityError = FirstLine(ex.Message);
         }
     }
 

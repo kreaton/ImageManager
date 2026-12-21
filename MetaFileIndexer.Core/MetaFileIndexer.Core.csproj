@@ -14,6 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Decodes JPEG and HEIC (no Windows codec needed) for the image quality check. -->
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
     <PackageReference Include="MetadataExtractor" Version="2.10.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageReference Include="NGeoNamesCore" Version="1.7.1" />

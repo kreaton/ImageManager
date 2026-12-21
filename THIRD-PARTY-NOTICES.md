@@ -8,6 +8,7 @@ _Last reviewed: 2026-12-15._
 |---|---|---|---|---|
 | MetadataExtractor | 2.10.0 | Apache-2.0 | [NuGet](https://www.nuget.org/packages/MetadataExtractor/2.10.0) · [source](https://github.com/drewnoakes/metadata-extractor-dotnet) | No |
 | TagLibSharp | 2.3.0 | LGPL-2.1 | [NuGet](https://www.nuget.org/packages/TagLibSharp/2.3.0) · [source](https://github.com/mono/taglib-sharp) | No |
+| Magick.NET-Q8-AnyCPU (includes ImageMagick and its delegate libraries, such as libheif and libde265) | 15.1.2 | Apache-2.0 | [NuGet](https://www.nuget.org/packages/Magick.NET-Q8-AnyCPU/15.1.2) · [source](https://github.com/dlemstra/Magick.NET) · [ImageMagick License](https://imagemagick.org/script/license.php) | No |
 | PdfPig | 0.1.16 | Apache-2.0 | [NuGet](https://www.nuget.org/packages/PdfPig/0.1.16) · [source](https://github.com/UglyToad/PdfPig) | No |
 | Microsoft.Data.Sqlite | 11.0.1 | MIT | [NuGet](https://www.nuget.org/packages/Microsoft.Data.Sqlite/11.0.1) | No |
 | NGeoNamesCore | 1.7.1 | MIT | [NuGet](https://www.nuget.org/packages/NGeoNamesCore/1.7.1) · [source](https://github.com/Hypnotoad08/NGeoNamesCore) (fork of [NGeoNames](https://github.com/RobThree/NGeoNames)) | No |
@@ -17,7 +18,7 @@ _Last reviewed: 2026-12-15._
 
 TagLibSharp is used unmodified as a separate, dynamically linked assembly (`TagLibSharp.dll`), which LGPL-2.1 allows in an MIT-licensed application; it can be replaced with another build of the same version.
 
-Transitive dependencies (SQLitePCLRaw, XmpCore, KdTree and others) are pulled in by the libraries above and are used unmodified. Meta File Indexer uses its own k-d tree for place lookups.
+Transitive dependencies (SQLitePCLRaw, XmpCore, KdTree, Magick.NET.Core and others) are pulled in by the libraries above and are used unmodified. Meta File Indexer uses its own k-d tree for place lookups.
 
 ## Data
 

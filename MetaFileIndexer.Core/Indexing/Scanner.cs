@@ -83,7 +83,7 @@ public static class Scanner
                     {
                         existingId = known.Id;
                         if (!options.FullRescan && known.Size == file.Size && known.Extractor == Schema.ExtractorVersion &&
-                            known.Modified == Schema.Utc(file.ModifiedUtc))
+                            known.Modified == Schema.Utc(file.ModifiedUtc) && !NeedsQuality(options, file, known))
                         {
                             counters.AddUnchanged();
                             continue;
@@ -103,7 +103,8 @@ public static class Scanner
             async (file, token) =>
             {
                 counters.Current = file.Path;
-                var processed = Extractor.Process(file, options.StoreAllTags, options.ReadCloudFiles, options.VerifyJpegs);
+                var processed = Extractor.Process(file, options.StoreAllTags, options.ReadCloudFiles, options.VerifyJpegs,
+                    options.CheckQuality);
                 if (processed.Gps is { } gps && options.Locator is { } locator)
                 {
                     processed.Place = locator.Locate(gps.Latitude, gps.Longitude);
@@ -215,7 +216,16 @@ public static class Scanner
 
     // ---------------------------------------------------------------- database
 
-    private sealed record Existing(long Id, long Size, string? Modified, int Extractor);
+    private sealed record Existing(long Id, long Size, string? Modified, int Extractor, bool HasQuality);
+
+    /// <summary>
+    /// An unchanged photo is read again when the quality check is on and it has none yet (scanned before the check
+    /// existed, or with it off), unless it is a cloud placeholder that won't be opened.
+    /// </summary>
+    private static bool NeedsQuality(ScanOptions options, FoundFile file, Existing known) =>
+        options.CheckQuality && !known.HasQuality && file.Size > 0 &&
+        ImageQuality.Supports(FileKinds.ExtensionOf(file.Name)) &&
+        (options.ReadCloudFiles || !Extractor.IsCloudFile(file.Attributes));
 
     private static long GetRootId(SqliteConnection connection, string root, string now)
     {
@@ -273,12 +283,16 @@ public static class Scanner
     {
         var existing = new Dictionary<string, Existing>(StringComparer.OrdinalIgnoreCase);
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, path, size, modified_utc, extractor FROM files WHERE root_id = @root";
+        command.CommandText = """
+            SELECT f.id, f.path, f.size, f.modified_utc, f.extractor, q.file_id IS NOT NULL
+            FROM files f LEFT JOIN image_quality q ON q.file_id = f.id
+            WHERE f.root_id = @root
+            """;
         command.Parameters.AddWithValue("@root", rootId);
         using var reader = command.ExecuteReader();
         while (reader.Read())
             existing[reader.GetString(1)] = new(reader.GetInt64(0), reader.GetInt64(2),
-                reader.IsDBNull(3) ? null : reader.GetString(3), reader.GetInt32(4));
+                reader.IsDBNull(3) ? null : reader.GetString(3), reader.GetInt32(4), reader.GetInt64(5) != 0);
         return existing;
     }
 

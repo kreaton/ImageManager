@@ -38,6 +38,8 @@
                 </Button>
                 <TextBlock x:Name="PreviewDetails" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60" VerticalAlignment="Center" />
             </DockPanel>
+            <!-- The quality check, full width just under the photo: problems in bold red, then the measurements -->
+            <TextBlock x:Name="PreviewQuality" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="2,6,0,0" Visibility="Collapsed" />
             <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
                     Background="{DynamicResource ControlFillColorSecondaryBrush}">
                 <Grid>

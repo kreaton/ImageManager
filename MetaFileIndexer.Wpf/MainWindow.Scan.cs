@@ -21,6 +21,7 @@ public partial class MainWindow
         HiddenBox.IsChecked = _settings.IncludeHidden;
         TagsBox.IsChecked = _settings.StoreAllTags;
         VerifyBox.IsChecked = _settings.VerifyJpegs;
+        QualityBox.IsChecked = _settings.CheckQuality;
         CloudBox.IsChecked = _settings.ReadCloudFiles;
         LocateBox.IsChecked = _settings.LocateWhileScanning;
     }
@@ -56,6 +57,7 @@ public partial class MainWindow
         _settings.IncludeHidden = HiddenBox.IsChecked == true;
         _settings.StoreAllTags = TagsBox.IsChecked == true;
         _settings.VerifyJpegs = VerifyBox.IsChecked == true;
+        _settings.CheckQuality = QualityBox.IsChecked == true;
         _settings.ReadCloudFiles = CloudBox.IsChecked == true;
         _settings.LocateWhileScanning = LocateBox.IsChecked == true;
         _settings.PopulatedPlacesOnly = GeoPopulatedBox.IsChecked == true;
@@ -93,6 +95,7 @@ public partial class MainWindow
             IncludeHidden = HiddenBox.IsChecked == true,
             StoreAllTags = TagsBox.IsChecked == true,
             VerifyJpegs = VerifyBox.IsChecked == true,
+            CheckQuality = QualityBox.IsChecked == true,
             ReadCloudFiles = CloudBox.IsChecked == true,
             FullRescan = fullRescan ?? FullBox.IsChecked == true,
             Locator = LocateBox.IsChecked == true ? Locator : null,

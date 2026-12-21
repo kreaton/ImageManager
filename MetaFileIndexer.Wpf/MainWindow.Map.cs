@@ -146,6 +146,11 @@ public partial class MainWindow
             e.Handled = true;
             OpenViewer();
         }
+        else if (e.Key == Key.C && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true; // before the grid copies the cell text itself
+            CopySelectedPaths();
+        }
     }
 
     /// <summary>

@@ -342,16 +342,17 @@ public partial class MainWindow : Window
     // ---------------------------------------------------------------- file lists
 
     /// <summary>The columns every list of files shows, after any of its own.</summary>
-    private static void AddFileColumns(DataGrid grid, bool withFolder = true)
+    private static void AddFileColumns(DataGrid grid, bool withFolder = true, bool withQuality = false)
     {
         var bytes = (IValueConverter)Application.Current.Resources["Bytes"];
         var right = (Style)Application.Current.Resources["RightCell"];
-        void Text(string header, string path, double width = double.NaN, IValueConverter? converter = null, string? sort = null, Style? style = null)
+        void Text(object header, string path, double width = double.NaN, IValueConverter? converter = null, string? sort = null,
+            Style? style = null, string? format = null)
         {
             var column = new DataGridTextColumn
             {
                 Header = header,
-                Binding = new Binding(path) { Converter = converter },
+                Binding = new Binding(path) { Converter = converter, StringFormat = format },
                 SortMemberPath = sort ?? path,
                 ElementStyle = style,
             };
@@ -369,6 +370,26 @@ public partial class MainWindow : Window
         Text("Pixels", nameof(FileRow.Dimensions), 95, sort: nameof(FileRow.Width));
         Text("Location", nameof(FileRow.Location), 220);
         Text("Problem", nameof(FileRow.Problem), 140);
+        if (withQuality)
+        {
+            static TextBlock Header(string text, string tip) => new() { Text = text, ToolTip = tip };
+            var why = new Style(typeof(TextBlock));
+            why.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(nameof(FileRow.QualityError))));
+            Text(Header("Quality", "The image quality check, made while scanning with \"Image quality\" on: blurry, soft, dark, bright, " +
+                     "low contrast, blank (nearly one flat tone) or damaged (decoder warnings), \"good\" when none, \"not read\" when the " +
+                     "photo couldn't be decoded (hover for why). The limits are strict on purpose and measured on a copy shrunk to " +
+                     $"{ImageQuality.MaxSide} px: fog, night shots and soft backgrounds can be flagged without being faulty."),
+                nameof(FileRow.Quality), 120, style: why);
+            Text(Header("Sharpness", $"Edge strength (variance of the Laplacian): under {QualityReport.BlurryBelow:0} blurry, " +
+                     $"{QualityReport.BlurryBelow:0} to {QualityReport.SoftBelow:0} slightly soft, above {QualityReport.SoftBelow:0} sharp"),
+                nameof(FileRow.Sharpness), 85, style: right, format: "N0");
+            Text(Header("Brightness", $"Mean gray level, 0 to 255: {QualityReport.DarkBelow:0} to {QualityReport.BrightAbove:0} is normal, " +
+                     $"under {QualityReport.DarkBelow:0} very dark, over {QualityReport.BrightAbove:0} very bright"),
+                nameof(FileRow.Brightness), 85, style: right, format: "0");
+            Text(Header("Contrast", $"Spread of the tones (standard deviation): under {QualityReport.LowContrastBelow:0} low contrast " +
+                     $"(flat, hazy), under {QualityReport.BlankContrastBelow:0} almost one flat tone"),
+                nameof(FileRow.Contrast), 75, style: right, format: "0");
+        }
         if (withFolder)
             Text("Folder", nameof(FileRow.Directory), 400);
     }
@@ -478,12 +499,15 @@ public partial class MainWindow : Window
         }
         var sb = new StringBuilder();
         sb.AppendLine(string.Join(separator, "path", "name", "size", "best_date", "best_date_source", "kind", "content", "camera",
-            "width", "height", "latitude", "longitude", "place", "region", "country", "problem", "sha256", "group"));
+            "width", "height", "latitude", "longitude", "place", "region", "country", "problem", "sha256", "group",
+            "quality", "sharpness", "brightness", "contrast"));
         foreach (var r in rows)
             sb.AppendLine(string.Join(separator, new object?[]
             {
                 r.Path, r.Name, r.Size, r.BestDate, r.BestDateSource, r.Kind, r.ContentType, r.Camera, r.Width, r.Height,
                 r.Latitude, r.Longitude, r.Place, r.Region, r.Country, r.Problem, r.Sha256, r.Group == 0 ? null : r.Group,
+                r.Quality, r.Sharpness is { } s ? Math.Round(s) : null, r.Brightness is { } b ? Math.Round(b) : null,
+                r.Contrast is { } c ? Math.Round(c) : null,
             }.Select(Field)));
         File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
         Status($"Saved {dialog.FileName}");

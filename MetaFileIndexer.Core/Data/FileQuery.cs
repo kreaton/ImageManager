@@ -33,6 +33,21 @@ public sealed class FileRow
     public string? Country { get; init; }
     public int Attributes { get; init; }
 
+    /// <summary>The quality check (see <see cref="QualityReport"/>); null for files it wasn't made on.</summary>
+    public double? Sharpness { get; init; }
+    public double? Brightness { get; init; }
+    public double? Contrast { get; init; }
+
+    /// <summary>Short labels such as "dark, blurry"; null when none were found or the check wasn't made.</summary>
+    public string? QualityProblems { get; init; }
+
+    /// <summary>Why the picture couldn't be measured.</summary>
+    public string? QualityError { get; init; }
+
+    /// <summary>The problems found, "good" when none, "not read" when the picture couldn't be decoded, empty when not checked.</summary>
+    public string? Quality =>
+        QualityError is not null ? "not read" : QualityProblems ?? (Sharpness is null ? null : "good");
+
     public DateTime? BestDateValue => Schema.ParseLocal(BestDate);
 
     /// <summary>The file's own modified date, in local time.</summary>
@@ -90,6 +105,9 @@ public sealed record FileFilter
     public bool? HasGps { get; init; }
     public bool ProblemsOnly { get; init; }
 
+    /// <summary>Only photos the quality check flagged (blurry, dark... or not decodable).</summary>
+    public bool QualityProblemsOnly { get; init; }
+
     /// <summary>A condition in SQL on file_view (columns such as size, best_date, make, country), for anything else.</summary>
     public string? Where { get; init; }
 }
@@ -103,11 +121,13 @@ public static class FileQuery
                CASE WHEN COALESCE(i.model, m.model) LIKE TRIM(COALESCE(i.make, m.make)) || '%' THEN TRIM(COALESCE(i.model, m.model))
                     ELSE NULLIF(TRIM(COALESCE(i.make, m.make, '') || ' ' || COALESCE(i.model, m.model, '')), '') END AS camera,
                COALESCE(i.width, m.width), COALESCE(i.height, m.height), m.duration,
-               l.latitude, l.longitude, l.place, l.region, l.country, f.attributes
+               l.latitude, l.longitude, l.place, l.region, l.country, f.attributes,
+               q.sharpness, q.brightness, q.contrast, q.problems, q.error
         FROM files f
         LEFT JOIN image_meta i ON i.file_id = f.id
         LEFT JOIN media_meta m ON m.file_id = f.id
         LEFT JOIN locations l ON l.file_id = f.id
+        LEFT JOIN image_quality q ON q.file_id = f.id
         """;
 
     /// <summary>The files matching the filter, at most <paramref name="limit"/>, and how many match in all.</summary>
@@ -171,6 +191,11 @@ public static class FileQuery
                 Region = Str(r, 22),
                 Country = Str(r, 23),
                 Attributes = r.GetInt32(24),
+                Sharpness = r.IsDBNull(25) ? null : r.GetDouble(25),
+                Brightness = r.IsDBNull(26) ? null : r.GetDouble(26),
+                Contrast = r.IsDBNull(27) ? null : r.GetDouble(27),
+                QualityProblems = Str(r, 28),
+                QualityError = Str(r, 29),
             });
         return list;
     }
@@ -225,6 +250,8 @@ public static class FileQuery
             parts.Add(gps ? "l.file_id IS NOT NULL" : "l.file_id IS NULL");
         if (filter.ProblemsOnly)
             parts.Add("f.problem IS NOT NULL");
+        if (filter.QualityProblemsOnly)
+            parts.Add("f.id IN (SELECT file_id FROM image_quality WHERE problems IS NOT NULL OR error IS NOT NULL)");
         if (Clean(filter.Where) is { } where)
             parts.Add($"f.id IN (SELECT id FROM file_view WHERE {where})");
         return parts.Count == 0 ? "" : "WHERE " + string.Join(" AND ", parts);

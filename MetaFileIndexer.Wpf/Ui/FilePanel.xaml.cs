@@ -269,6 +269,7 @@ public partial class FilePanel : UserControl
         if (row is null)
         {
             PreviewDetails.Text = "";
+            PreviewQuality.Visibility = Visibility.Collapsed;
             PreviewMessage.Text = _selectedCount == 0 ? "Select a file to preview it." : "";
             return;
         }
@@ -278,6 +279,7 @@ public partial class FilePanel : UserControl
             _selectedCount > 1 ? $"{_selectedCount:N0} selected" : null,
             row.Name, row.BestDate, row.Dimensions, row.Camera, row.Location,
         }.Where(s => !string.IsNullOrEmpty(s)));
+        ShowQuality(row);
 
         if (row.Kind != FileKinds.Image)
         {
@@ -299,6 +301,52 @@ public partial class FilePanel : UserControl
         PreviewMessage.Text = image is not null ? ""
             : !File.Exists(row.Path) ? "The file is gone; rescan to update the database."
             : "Can't show this image (HEIC needs the \"HEIF Image Extensions\" from Microsoft Store).";
+    }
+
+    /// <summary>A red that reads on both the light and the dark theme.</summary>
+    private static readonly System.Windows.Media.Brush ProblemBrush = Frozen(System.Windows.Media.Color.FromRgb(0xD9, 0x3A, 0x3A));
+
+    private static System.Windows.Media.Brush Frozen(System.Windows.Media.Color color)
+    {
+        var brush = new System.Windows.Media.SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static readonly string QualityHelp =
+        "How to read the quality check (problems are shown in bold red)\n\n" +
+        $"Sharpness (edge strength): under {QualityReport.BlurryBelow:0} = blurry, {QualityReport.BlurryBelow:0} to {QualityReport.SoftBelow:0} = slightly soft, above {QualityReport.SoftBelow:0} = sharp.\n" +
+        $"Brightness (0 to 255): {QualityReport.DarkBelow:0} to {QualityReport.BrightAbove:0} is normal. Under {QualityReport.DarkBelow:0} is very dark, over {QualityReport.BrightAbove:0} is very bright.\n" +
+        $"Contrast (spread of tones): under {QualityReport.LowContrastBelow:0} = low contrast (flat, hazy). Under {QualityReport.BlankContrastBelow:0} means the picture is almost one flat tone.\n\n" +
+        $"The limits are strict on purpose and are a rough guide made on a copy shrunk to {ImageQuality.MaxSide} px. " +
+        "Fog, night shots and soft backgrounds can be flagged without being faulty.";
+
+    /// <summary>The quality check of the photo under it: problems in bold red, then the measurements, as ImageDescriber shows them.</summary>
+    private void ShowQuality(FileRow row)
+    {
+        PreviewQuality.Inlines.Clear();
+        if (row.Quality is null)
+        {
+            PreviewQuality.Visibility = Visibility.Collapsed;
+            return;
+        }
+        PreviewQuality.Visibility = Visibility.Visible;
+        PreviewQuality.ToolTip = QualityHelp;
+        var secondary = (System.Windows.Media.Brush)FindResource("TextFillColorSecondaryBrush");
+        PreviewQuality.Inlines.Add(new System.Windows.Documents.Run("Quality: ") { Foreground = secondary });
+        if (row.QualityError is { } error)
+        {
+            PreviewQuality.Inlines.Add(new System.Windows.Documents.Run("! not read") { FontWeight = FontWeights.Bold, Foreground = ProblemBrush });
+            PreviewQuality.Inlines.Add(new System.Windows.Documents.Run($"  ({error})") { Foreground = secondary });
+            return;
+        }
+        if (row.QualityProblems is { } problems)
+            PreviewQuality.Inlines.Add(new System.Windows.Documents.Run("! " + problems)
+                { FontWeight = FontWeights.Bold, Foreground = ProblemBrush });
+        else
+            PreviewQuality.Inlines.Add(new System.Windows.Documents.Run("good"));
+        PreviewQuality.Inlines.Add(new System.Windows.Documents.Run(
+            $"  ·  sharpness {row.Sharpness:N0}  ·  brightness {row.Brightness:0}/255  ·  contrast {row.Contrast:0}") { Foreground = secondary });
     }
 
     private void OnPreviewClick(object sender, MouseButtonEventArgs e)

@@ -207,17 +207,42 @@ public static class Schema
             JOIN tag_names t ON t.id = m.tag_id
             JOIN files f ON f.id = m.file_id;
 
+        -- The quality check of a photo (see ImageQuality), measured on a copy shrunk to at most 896 px:
+        -- sharpness is the variance of the Laplacian (under 200 blurry, under 400 soft), brightness the mean gray
+        -- level 0-255 (under 60 dark, over 195 bright), contrast its standard deviation (under 25 flat, under 8 blank),
+        -- dark_fraction and bright_fraction the share of pixels under 16 and over 240. problems holds short labels
+        -- (blurry, soft, dark, bright, low contrast, blank, damaged) separated by ", ", NULL when none; warnings the
+        -- decoder's warnings; error why the picture couldn't be measured.
+        CREATE TABLE IF NOT EXISTS image_quality (
+            file_id         INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
+            sharpness       REAL,
+            brightness      REAL,
+            contrast        REAL,
+            dark_fraction   REAL,
+            bright_fraction REAL,
+            problems        TEXT,
+            warnings        TEXT,
+            error           TEXT
+        );
+        CREATE INDEX IF NOT EXISTS ix_image_quality_problems ON image_quality(problems) WHERE problems IS NOT NULL;
+        """;
+
+    /// <summary>Made again on every open for writing, so a database made by an older version gets the newer columns.</summary>
+    private const string ViewSql = """
+        DROP VIEW IF EXISTS file_view;
         -- One row per file with the columns most queries want.
-        CREATE VIEW IF NOT EXISTS file_view AS
+        CREATE VIEW file_view AS
             SELECT f.id, f.path, f.directory, f.name, f.extension, f.kind, f.size, f.content_type, f.problem,
                    f.best_date, f.best_date_source, f.created_utc, f.modified_utc, f.sha256,
                    COALESCE(i.make, m.make) AS make, COALESCE(i.model, m.model) AS model,
                    COALESCE(i.width, m.width) AS width, COALESCE(i.height, m.height) AS height, m.duration,
-                   l.latitude, l.longitude, l.place, l.region, l.country, l.distance_km
+                   l.latitude, l.longitude, l.place, l.region, l.country, l.distance_km,
+                   q.sharpness, q.brightness, q.contrast, q.problems AS quality, q.error AS quality_error
             FROM files f
             LEFT JOIN image_meta i ON i.file_id = f.id
             LEFT JOIN media_meta m ON m.file_id = f.id
-            LEFT JOIN locations l ON l.file_id = f.id;
+            LEFT JOIN locations l ON l.file_id = f.id
+            LEFT JOIN image_quality q ON q.file_id = f.id;
         """;
 
     /// <summary>Opens (creating if needed) a database for writing.</summary>
@@ -242,6 +267,7 @@ public static class Schema
             throw new InvalidOperationException(
                 $"The database was made by a newer version of Meta File Indexer (schema {version}, this version knows {Version}).");
         Execute(connection, CreateSql);
+        Execute(connection, ViewSql);
         Execute(connection, $"PRAGMA user_version = {Version}");
         return connection;
     }

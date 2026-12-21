@@ -18,6 +18,13 @@ public sealed record ScanOptions(string Root, string DatabasePath)
     public bool VerifyJpegs { get; init; }
 
     /// <summary>
+    /// Decode photos (see <see cref="ImageQuality.Extensions"/>) to measure sharpness, brightness and contrast and flag
+    /// blurry, dark, bright, flat or damaged ones. Decoding reads the whole file, so it is far slower than the headers.
+    /// When on, a rescan also reads unchanged photos that have no quality yet.
+    /// </summary>
+    public bool CheckQuality { get; init; } = true;
+
+    /// <summary>
     /// Open cloud placeholders (OneDrive, iCloud, Dropbox: files that are reparse points or marked offline or
     /// recall-on-access) to read their metadata. Off by default, because opening one makes the provider
     /// download it. Their name, size and dates are recorded either way.
@@ -97,4 +104,11 @@ internal sealed class ProcessedFile
     public Dictionary<string, object?>? Document { get; set; }
     public Dictionary<string, object?>? Executable { get; set; }
     public List<(string Directory, string Name, string Value)>? Tags { get; set; }
+
+    /// <summary>True when the quality check was made (or tried), so a row goes to image_quality.</summary>
+    public bool QualityChecked { get; set; }
+    public QualityReport? Quality { get; set; }
+
+    /// <summary>Why the picture couldn't be measured, when it couldn't.</summary>
+    public string? QualityError { get; set; }
 }

@@ -313,7 +313,7 @@ public static class FileOps
         command.Parameters.AddWithValue("@id", file.Id);
         var newId = (long)command.ExecuteScalar()!;
 
-        foreach (var table in new[] { "image_meta", "media_meta", "document_meta", "executable_meta", "locations", "file_dates", "metadata_tags" })
+        foreach (var table in new[] { "image_meta", "media_meta", "document_meta", "executable_meta", "locations", "file_dates", "metadata_tags", "image_quality" })
         {
             var rest = Columns(connection, transaction, table).Where(c => c != "file_id").ToList();
             Schema.Execute(connection,

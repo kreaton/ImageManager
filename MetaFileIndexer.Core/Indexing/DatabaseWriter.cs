@@ -36,6 +36,7 @@ internal sealed class DatabaseWriter : IDisposable
     private readonly MetaCommand _image, _media, _document, _executable;
     private readonly SqliteCommand _insertTagName;
     private readonly SqliteCommand _insertTag;
+    private readonly SqliteCommand _insertQuality;
     private readonly Dictionary<(string, string), long> _tagIds = [];
     private SqliteTransaction? _transaction;
 
@@ -75,7 +76,14 @@ internal sealed class DatabaseWriter : IDisposable
             DELETE FROM metadata_tags WHERE file_id = @id;
             DELETE FROM file_dates WHERE file_id = @id;
             DELETE FROM locations WHERE file_id = @id;
+            DELETE FROM image_quality WHERE file_id = @id;
             """, "@id");
+
+        _insertQuality = Command("""
+            INSERT OR REPLACE INTO image_quality(file_id, sharpness, brightness, contrast, dark_fraction, bright_fraction,
+                                                 problems, warnings, error)
+            VALUES (@file, @sharpness, @brightness, @contrast, @dark, @bright, @problems, @warnings, @error)
+            """, "@file", "@sharpness", "@brightness", "@contrast", "@dark", "@bright", "@problems", "@warnings", "@error");
 
         _insertDate = Command("INSERT INTO file_dates(file_id, source, value) VALUES (@file, @source, @value)", "@file", "@source", "@value");
         _insertLocation = Command("""
@@ -188,6 +196,23 @@ internal sealed class DatabaseWriter : IDisposable
             Run(_insertLocation);
         }
 
+        if (file.QualityChecked)
+        {
+            var q = _insertQuality.Parameters;
+            var report = file.Quality;
+            q["@file"].Value = id;
+            q["@sharpness"].Value = (object?)report?.Sharpness ?? DBNull.Value;
+            q["@brightness"].Value = (object?)report?.MeanBrightness ?? DBNull.Value;
+            q["@contrast"].Value = (object?)report?.Contrast ?? DBNull.Value;
+            q["@dark"].Value = (object?)report?.DarkFraction ?? DBNull.Value;
+            q["@bright"].Value = (object?)report?.BrightFraction ?? DBNull.Value;
+            q["@problems"].Value = report?.Labels is { Count: > 0 } labels ? string.Join(", ", labels) : DBNull.Value;
+            q["@warnings"].Value = report?.DecoderWarnings is { Count: > 0 } warnings
+                ? string.Join("; ", warnings.Distinct()) : DBNull.Value;
+            q["@error"].Value = (object?)file.QualityError ?? DBNull.Value;
+            Run(_insertQuality);
+        }
+
         if (file.Tags is { Count: > 0 } tags)
         {
             _insertTag.Parameters["@file"].Value = id;
@@ -230,6 +255,7 @@ internal sealed class DatabaseWriter : IDisposable
         _executable.Dispose();
         _insertTagName.Dispose();
         _insertTag.Dispose();
+        _insertQuality.Dispose();
     }
 
     /// <summary>An INSERT OR REPLACE into one metadata table, filled from a column → value dictionary.</summary>

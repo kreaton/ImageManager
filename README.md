@@ -42,7 +42,7 @@ The tabs are along the coloured bar at the top of the window: **Files, Duplicate
 
 ### Find photos and see where they were taken
 
-On **Files**, filter by name (wildcards such as `IMG_*.jpg`), folder, extensions, kind, size, date, country, region, place, camera, GPS, invalid files or your own SQL condition, then **Search** (or press Enter in any box). The **Location** column shows place, region and country together. The **File date** column says *differs* when the best date isn't the file's own modified date, so dates found in the metadata stand out.
+On **Files**, filter by name (wildcards such as `IMG_*.jpg`), folder, extensions, kind, size, date, country, region, place, camera, GPS, invalid files, poor image quality or your own SQL condition, then **Search** (or press Enter in any box). The SQL box takes only a condition, the part after WHERE in `SELECT … FROM file_view WHERE …`; **Build...** next to it lists the columns you can use, builds the condition from ticked columns and comparisons, and counts the matches before you search. With a photo selected, the preview shows its quality check under the picture. The **Location** column shows place, region and country together. The **File date** column says *differs* when the best date isn't the file's own modified date, so dates found in the metadata stand out.
 
 Beside the list, a map shows every listed file with a GPS position; click a dot to select its file. Below it is a preview of the selected file; rotate it with the buttons, R or L (for viewing only, the file isn't changed).
 
@@ -127,6 +127,7 @@ Each photo or video gets one best date: the earliest plausible date from its EXI
 |---|---|
 | Add places | Looks up the GeoNames place of every GPS position while scanning (needs the index loaded). Without an index, positions are still stored; **Add missing places** on **Places** does it later. |
 | Parallel reads | How many files are read at once. **Auto** asks Windows about the drive: 8 for SSDs and USB disks, 4 for spinning disks. |
+| Image quality | On by default. Decodes every photo (JPEG, HEIC, WebP, TIFF) to measure its sharpness, brightness and contrast, and flags blurry, soft, dark, bright, low-contrast, blank and damaged ones. The **Files** tab shows them in the **Quality**, **Sharpness**, **Brightness** and **Contrast** columns, and **Only poor quality** lists the flagged ones. It reads the whole photo, so a scan takes longer; with it on, a rescan also reads unchanged photos that have no quality yet. The limits are strict on purpose: fog, night shots and soft backgrounds can be flagged without being faulty. |
 | Check JPEGs are complete | Reads JPEGs to the end to find cut-off ones. Slower; can also be done later from **Fix**. |
 | Store all tags | Also keeps every raw tag found, as name/value rows. |
 | Read cloud files | Also opens OneDrive/iCloud/Dropbox placeholders. **This makes the provider download them.** Off by default: placeholders still get their name, size and dates, but aren't previewed. |
@@ -152,9 +153,10 @@ Uninstalling removes only the app, so the downloads and the index are still ther
 | `file_dates` | Every date found in a file's metadata, by source |
 | `image_meta`, `media_meta`, `document_meta`, `executable_meta` | Typed metadata per kind of file |
 | `locations` | GPS position, and the GeoNames place, region and country with its distance |
+| `image_quality` | The quality check of a photo: sharpness, brightness, contrast, the share of very dark and very bright pixels, problems (such as `dark, blurry`), decoder warnings, and why it couldn't be read |
 | `tag_names`, `metadata_tags` | Every raw tag, when stored; view: `metadata_tags_view` |
 
-The view `file_view` joins the files with their camera, dimensions, duration and place:
+The view `file_view` joins the files with their camera, dimensions, duration, place and quality (`sharpness`, `brightness`, `contrast`, `quality`):
 
 ```sql
 SELECT country, place, substr(best_date, 1, 4) AS year, COUNT(*) AS photos

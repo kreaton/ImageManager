@@ -12,7 +12,7 @@ public partial class MainWindow
 
     private void InitFiles()
     {
-        AddFileColumns(FilesGrid);
+        AddFileColumns(FilesGrid, withQuality: true);
         FilterKind.Items.Add("");
         foreach (var kind in new[] { FileKinds.Image, FileKinds.Video, FileKinds.Audio, FileKinds.Document, FileKinds.Executable,
                      FileKinds.Archive, FileKinds.Code, FileKinds.Text, FileKinds.Other })
@@ -66,6 +66,7 @@ public partial class MainWindow
             Camera = Text(FilterCamera.Text),
             HasGps = FilterGps.SelectedIndex switch { 1 => true, 2 => false, _ => null },
             ProblemsOnly = FilterProblems.IsChecked == true,
+            QualityProblemsOnly = FilterQuality.IsChecked == true,
             Where = Text(FilterWhere.Text),
         };
     }
@@ -81,6 +82,18 @@ public partial class MainWindow
 
     private void OnSearch(object sender, RoutedEventArgs e) => _ = Search();
 
+    /// <summary>Opens the condition builder on the SQL box's condition, and searches with what it builds.</summary>
+    private void OnBuildCondition(object sender, RoutedEventArgs e)
+    {
+        if (!HasDatabase)
+            return;
+        var builder = new QueryBuilderWindow(_loadedDatabase, FilterWhere.Text) { Owner = this };
+        if (builder.ShowDialog() != true)
+            return;
+        FilterWhere.Text = builder.Condition;
+        _ = Search();
+    }
+
     private void OnClearFilter(object sender, RoutedEventArgs e)
     {
         foreach (var box in new[] { FilterName, FilterFolder, FilterMinSize, FilterMaxSize, FilterCamera, FilterPlace, FilterWhere })
@@ -90,7 +103,7 @@ public partial class MainWindow
         FilterGps.SelectedIndex = 0;
         FilterRoot.SelectedIndex = 0;
         FilterFrom.SelectedDate = FilterTo.SelectedDate = null;
-        FilterProblems.IsChecked = false;
+        FilterProblems.IsChecked = FilterQuality.IsChecked = false;
     }
 
     private async Task Search()
@@ -120,6 +133,85 @@ public partial class MainWindow
     {
         if (FilesGrid.SelectedItem is FileRow row)
             OpenFile(row.Path);
+    }
+
+    /// <summary>The selected rows' full paths, in the order shown.</summary>
+    private List<string> SelectedPaths()
+    {
+        var selected = FilesGrid.SelectedItems.OfType<FileRow>().ToHashSet();
+        return FilesGrid.Items.OfType<FileRow>().Where(selected.Contains).Select(r => r.Path).ToList();
+    }
+
+    /// <summary>Ctrl+C: the selected files' paths as text, one per line.</summary>
+    private void CopySelectedPaths()
+    {
+        var paths = SelectedPaths();
+        if (paths.Count == 0)
+            return;
+        try
+        {
+            Clipboard.SetText(string.Join(Environment.NewLine, paths));
+            FilesStatus.Text = paths.Count == 1 ? "Copied the path." : $"Copied {paths.Count:N0} paths.";
+        }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            FilesStatus.Text = "Can't copy: " + ex.Message; // the clipboard is held by another app
+        }
+    }
+
+    private Point? _dragStart;
+    private bool _reselectOnUp;
+
+    /// <summary>
+    /// A press on a row that is already selected keeps the selection, so several files can be dragged out together;
+    /// letting go without dragging then selects just that row, as a plain click would.
+    /// </summary>
+    private void OnFilesMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragStart = null;
+        _reselectOnUp = false;
+        if (e.ClickCount != 1 || ItemsControl.ContainerFromElement(FilesGrid, (DependencyObject)e.OriginalSource) is not DataGridRow row)
+            return;
+        _dragStart = e.GetPosition(FilesGrid);
+        if (row.IsSelected && FilesGrid.SelectedItems.Count > 1 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            _reselectOnUp = true;
+            FilesGrid.Focus();
+        }
+    }
+
+    private void OnFilesMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_reselectOnUp && ItemsControl.ContainerFromElement(FilesGrid, (DependencyObject)e.OriginalSource) is DataGridRow row)
+        {
+            FilesGrid.SelectedItem = row.Item;
+            FilesGrid.CurrentCell = new DataGridCellInfo(row.Item, FilesGrid.CurrentCell.Column ?? FilesGrid.Columns.FirstOrDefault());
+        }
+        _dragStart = null;
+        _reselectOnUp = false;
+    }
+
+    /// <summary>Dragging selected rows out hands the files to the other app, as Explorer does.</summary>
+    private void OnFilesMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_dragStart is not { } start || e.LeftButton != MouseButtonState.Pressed)
+            return;
+        var delta = e.GetPosition(FilesGrid) - start;
+        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+        _dragStart = null;
+        _reselectOnUp = false;
+        var paths = SelectedPaths().Where(System.IO.File.Exists).ToArray();
+        if (paths.Length == 0)
+            return;
+        var data = new DataObject();
+        var files = new System.Collections.Specialized.StringCollection();
+        files.AddRange(paths);
+        data.SetFileDropList(files);
+        data.SetText(string.Join(Environment.NewLine, paths));
+        DragDrop.DoDragDrop(FilesGrid, data, DragDropEffects.Copy | DragDropEffects.Link);
     }
 
     private void OnExportFiles(object sender, RoutedEventArgs e) => ExportCsv(SelectedOrAll(FilesGrid), "Files");

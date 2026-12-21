@@ -12,6 +12,7 @@ public sealed class Settings
     public bool IncludeHidden { get; set; } = true;
     public bool StoreAllTags { get; set; }
     public bool VerifyJpegs { get; set; }
+    public bool CheckQuality { get; set; } = true;
     public bool ReadCloudFiles { get; set; }
     public bool LocateWhileScanning { get; set; } = true;
 

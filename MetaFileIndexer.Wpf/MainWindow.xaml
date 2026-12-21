@@ -278,9 +278,17 @@
                         <TextBlock Grid.Row="3" Text="Folder in" />
                         <ComboBox x:Name="FilterRoot" Grid.Row="3" Grid.Column="1" />
                         <TextBlock Grid.Row="3" Grid.Column="2" Text="SQL" />
-                        <TextBox x:Name="FilterWhere" Grid.Row="3" Grid.Column="3" Grid.ColumnSpan="3" KeyDown="OnFilterKeyDown" FontFamily="Cascadia Mono, Consolas"
-                                 ToolTip="Any condition on the columns of file_view, such as: width &gt;= 4000 AND make = 'Apple'" />
-                        <CheckBox x:Name="FilterProblems" Grid.Row="3" Grid.Column="6" Grid.ColumnSpan="2" Content="Only invalid files" Margin="0,0,0,6" />
+                        <DockPanel Grid.Row="3" Grid.Column="3" Grid.ColumnSpan="3" Margin="0,0,16,6">
+                            <Button DockPanel.Dock="Right" Content="Build..." Margin="8,0,0,0" Click="OnBuildCondition"
+                                    ToolTip="Pick columns and comparisons to build the condition, and see which columns there are" />
+                            <TextBox x:Name="FilterWhere" Margin="0" KeyDown="OnFilterKeyDown" FontFamily="Cascadia Mono, Consolas"
+                                     ToolTip="Only the condition, the part after WHERE in SELECT … FROM file_view WHERE …, such as: width &gt;= 4000 AND make = 'Apple'. Build... lists the columns" />
+                        </DockPanel>
+                        <StackPanel Grid.Row="3" Grid.Column="6" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,6">
+                            <CheckBox x:Name="FilterProblems" Content="Only invalid files" Margin="0,0,16,0" />
+                            <CheckBox x:Name="FilterQuality" Content="Only poor quality"
+                                      ToolTip="Photos the quality check flagged: blurry, soft, dark, bright, low contrast, blank, damaged, or not decodable. For finer limits use SQL, such as: sharpness &lt; 150 or quality LIKE '%dark%'" />
+                        </StackPanel>
                     </Grid>
 
                     <DockPanel DockPanel.Dock="Top" Margin="0,4,0,8">
@@ -308,7 +316,8 @@
                             <ColumnDefinition x:Name="FilesPanelColumn" Width="460" MinWidth="0" />
                         </Grid.ColumnDefinitions>
                         <DataGrid x:Name="FilesGrid" MouseDoubleClick="OnGridDoubleClick" KeyDown="OnGridKeyDown" PreviewKeyDown="OnFilesPreviewKeyDown"
-                                  SelectionChanged="OnFilesSelectionChanged" />
+                                  SelectionChanged="OnFilesSelectionChanged" PreviewMouseLeftButtonDown="OnFilesMouseDown"
+                                  PreviewMouseLeftButtonUp="OnFilesMouseUp" PreviewMouseMove="OnFilesMouseMove" />
                         <GridSplitter x:Name="FilesSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" />
                         <ui:FilePanel x:Name="DockedPanel" Grid.Column="2" />
                     </Grid>
@@ -738,6 +747,8 @@
                         <CheckBox x:Name="LocateBox" Content="Add places" Margin="0,0,16,0"
                                   ToolTip="Give every GPS position read its nearest place from the GeoNames index (see the Places tab)" />
                         <CheckBox x:Name="HiddenBox" Content="Hidden and system files" Margin="0,0,16,0" ToolTip="Include files and folders marked hidden or system" />
+                        <CheckBox x:Name="QualityBox" Content="Image quality" Margin="0,0,16,0"
+                                  ToolTip="Decode photos (JPEG, HEIC, WebP, TIFF...) to measure sharpness, brightness and contrast, and flag blurry, soft, dark, bright, flat, blank or damaged ones. Shown in the Files tab. Reads the whole photo, so a scan takes longer; a rescan also reads unchanged photos that have no quality yet" />
                         <CheckBox x:Name="VerifyBox" Content="Check JPEGs are complete" Margin="0,0,16,0"
                                   ToolTip="Read JPEGs to the end, to find ones cut off by an interrupted copy or download. Reads far more than the headers" />
                         <CheckBox x:Name="TagsBox" Content="Store all tags" Margin="0,0,16,0"
