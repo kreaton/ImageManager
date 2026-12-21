@@ -26,25 +26,44 @@
         </DockPanel>
         <GridSplitter x:Name="PanelSplitter" Background="Transparent" />
         <DockPanel x:Name="PreviewArea">
-            <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
-                <Button DockPanel.Dock="Right" Content="Fullscreen" Click="OnFullscreen" Margin="8,0,0,0"
-                        ToolTip="Browse the listed photos full screen from the selected one, or just the selected ones when several are (F11)" />
-                <Button x:Name="PopOutButton" DockPanel.Dock="Right" Click="OnPopOut" Margin="8,0,0,0" />
-                <Button DockPanel.Dock="Right" Content="&#xE7AD;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Margin="4,0,0,0" Click="OnRotateRight" AutomationProperties.Name="Rotate right" ToolTip="Rotate right (R). For viewing only: the file isn't changed." />
-                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnRotateLeft" AutomationProperties.Name="Rotate left" ToolTip="Rotate left (L). For viewing only: the file isn't changed.">
-                    <TextBlock Text="&#xE7AD;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" RenderTransformOrigin="0.5,0.5">
-                        <TextBlock.RenderTransform><ScaleTransform ScaleX="-1" /></TextBlock.RenderTransform>
-                    </TextBlock>
-                </Button>
-                <TextBlock x:Name="PreviewDetails" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60" VerticalAlignment="Center" />
-            </DockPanel>
-            <!-- The quality check, full width just under the photo: problems in bold red, then the measurements -->
-            <TextBlock x:Name="PreviewQuality" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="2,6,0,0" Visibility="Collapsed" />
+            <!-- Under the photo: what it is (quality, name and date, camera and place) on the left, small icon buttons on the right -->
+            <Grid DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="2,0,8,0">
+                    <!-- The quality check: problems in bold red, then the measurements -->
+                    <TextBlock x:Name="PreviewQuality" TextWrapping="Wrap" Visibility="Collapsed" />
+                    <TextBlock x:Name="PreviewDetails" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                    <StackPanel.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+                            <Setter Property="FontSize" Value="14" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Width" Value="32" />
+                            <Setter Property="Height" Value="30" />
+                            <Setter Property="Margin" Value="4,0,0,0" />
+                        </Style>
+                    </StackPanel.Resources>
+                    <Button Click="OnRotateLeft" AutomationProperties.Name="Rotate left" ToolTip="Rotate left (L). For viewing only: the file isn't changed.">
+                        <TextBlock Text="&#xE7AD;" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform><ScaleTransform ScaleX="-1" /></TextBlock.RenderTransform>
+                        </TextBlock>
+                    </Button>
+                    <Button Content="&#xE7AD;" Click="OnRotateRight" AutomationProperties.Name="Rotate right" ToolTip="Rotate right (R). For viewing only: the file isn't changed." />
+                    <Button x:Name="PopOutButton" Content="&#xE8A7;" Click="OnPopOut" Margin="12,0,0,0" AutomationProperties.Name="Other screen" />
+                    <Button Content="&#xE740;" Click="OnFullscreen" AutomationProperties.Name="Full screen"
+                            ToolTip="Full screen (F11, or click the photo): browse the listed photos from the selected one, or just the selected ones when several are" />
+                </StackPanel>
+            </Grid>
             <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
                     Background="{DynamicResource ControlFillColorSecondaryBrush}">
                 <Grid>
                     <Image x:Name="PreviewImage" Stretch="Uniform" Margin="2" MouseLeftButtonDown="OnPreviewClick" Cursor="Hand"
-                           ToolTip="Double-click for full screen" RenderOptions.BitmapScalingMode="HighQuality">
+                           ToolTip="Click for full screen" RenderOptions.BitmapScalingMode="HighQuality">
                         <Image.LayoutTransform>
                             <RotateTransform x:Name="PreviewRotation" />
                         </Image.LayoutTransform>

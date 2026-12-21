@@ -258,7 +258,8 @@ public partial class MainWindow : Window
         Tabs.IsEnabled = !busy;
         DatabaseBox.IsEnabled = DatabaseButton.IsEnabled = !busy;
         CancelButton.IsEnabled = busy;
-        Progress.Visibility = busy ? Visibility.Visible : Visibility.Hidden;
+        CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        Progress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         Progress.IsIndeterminate = true;
         CurrentText.Text = "";
         if (text is not null)

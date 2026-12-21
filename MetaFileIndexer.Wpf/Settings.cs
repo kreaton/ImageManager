@@ -44,8 +44,8 @@ public sealed class Settings
     /// <summary>In a window of its own (on another screen when there is one) rather than beside the list.</summary>
     public bool FilesPanelPoppedOut { get; set; }
     public string? FilesPanelMonitor { get; set; }
-    /// <summary>The map part of the panel folded away, leaving the preview.</summary>
-    public bool FilesMapCollapsed { get; set; }
+    /// <summary>The map part of the panel shown; folded away by default, leaving the preview the room.</summary>
+    public bool FilesMapShown { get; set; }
 
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MetaFileIndexer", "settings.json");

@@ -35,12 +35,9 @@ public partial class MainWindow
     private void HookPanel(FilePanel panel, bool docked)
     {
         panel.ReadCloudFiles = _settings.ReadCloudFiles;
-        panel.MapCollapsed = _settings.FilesMapCollapsed;
-        panel.MapCollapsedChanged += collapsed => _settings.FilesMapCollapsed = collapsed;
-        panel.PopOutText = docked ? "Other screen" : "Dock";
-        panel.PopOutTip = docked
-            ? "Move the map and preview to a window of their own, on another screen when there is one. They keep following the list."
-            : "Put the map and preview back beside the list on the Files tab (closing this window does too).";
+        panel.MapCollapsed = !_settings.FilesMapShown;
+        panel.MapCollapsedChanged += collapsed => _settings.FilesMapShown = !collapsed;
+        panel.PoppedOut = !docked;
         panel.FileClicked += row =>
         {
             FilesGrid.SelectedItem = row;

@@ -33,7 +33,7 @@ public partial class FilePanel : UserControl
     public FilePanel()
     {
         InitializeComponent();
-        PopOutText = "Other screen";
+        PoppedOut = false;
         Layout();
     }
 
@@ -153,16 +153,17 @@ public partial class FilePanel : UserControl
     /// <summary>Opening an online-only cloud file makes the provider download it, so previews of those are left to this.</summary>
     public bool ReadCloudFiles { get; set; }
 
-    /// <summary>The label of the button that moves the panel between the Files tab and its own window.</summary>
-    public string PopOutText
+    /// <summary>In a window of its own; sets the icon and tip of the button that moves the panel between there and the Files tab.</summary>
+    public bool PoppedOut
     {
-        get => (string)PopOutButton.Content;
-        set => PopOutButton.Content = value;
-    }
-
-    public string PopOutTip
-    {
-        set => PopOutButton.ToolTip = value;
+        set
+        {
+            PopOutButton.Content = value ? "\uE73F" : "\uE8A7"; // back to window : open in new window
+            PopOutButton.ToolTip = value
+                ? "Dock: put the map and preview back beside the list on the Files tab (closing this window does too)"
+                : "Other screen: move the map and preview to a window of their own, on another screen when there is one. They keep following the list.";
+            System.Windows.Automation.AutomationProperties.SetName(PopOutButton, value ? "Dock" : "Other screen");
+        }
     }
 
     /// <summary>A dot on the map was clicked.</summary>
@@ -268,17 +269,13 @@ public partial class FilePanel : UserControl
         PreviewRotation.Angle = row is null ? 0 : _rotation.GetValueOrDefault(row.Path);
         if (row is null)
         {
-            PreviewDetails.Text = "";
+            PreviewDetails.Inlines.Clear();
             PreviewQuality.Visibility = Visibility.Collapsed;
             PreviewMessage.Text = _selectedCount == 0 ? "Select a file to preview it." : "";
             return;
         }
 
-        PreviewDetails.Text = string.Join("  ·  ", new[]
-        {
-            _selectedCount > 1 ? $"{_selectedCount:N0} selected" : null,
-            row.Name, row.BestDate, row.Dimensions, row.Camera, row.Location,
-        }.Where(s => !string.IsNullOrEmpty(s)));
+        ShowDetails(row);
         ShowQuality(row);
 
         if (row.Kind != FileKinds.Image)
@@ -349,10 +346,34 @@ public partial class FilePanel : UserControl
             $"  ·  sharpness {row.Sharpness:N0}  ·  brightness {row.Brightness:0}/255  ·  contrast {row.Contrast:0}") { Foreground = secondary });
     }
 
+    /// <summary>
+    /// The name, date and size on one line, camera and place on the next in a quieter colour, so the eye finds the
+    /// name first and nothing is cut off.
+    /// </summary>
+    private void ShowDetails(FileRow row)
+    {
+        PreviewDetails.Inlines.Clear();
+        static string Join(params string?[] parts) => string.Join("  ·  ", parts.Where(p => !string.IsNullOrEmpty(p)));
+        if (_selectedCount > 1)
+            PreviewDetails.Inlines.Add(new System.Windows.Documents.Run($"{_selectedCount:N0} selected  ·  "));
+        PreviewDetails.Inlines.Add(new System.Windows.Documents.Run(row.Name) { FontWeight = FontWeights.SemiBold });
+        var first = Join(row.BestDate, row.Dimensions);
+        if (first.Length > 0)
+            PreviewDetails.Inlines.Add(new System.Windows.Documents.Run("  ·  " + first));
+        var second = Join(row.Camera, row.Location);
+        if (second.Length > 0)
+        {
+            PreviewDetails.Inlines.Add(new System.Windows.Documents.LineBreak());
+            PreviewDetails.Inlines.Add(new System.Windows.Documents.Run(second)
+                { Foreground = (System.Windows.Media.Brush)FindResource("TextFillColorSecondaryBrush") });
+        }
+    }
+
+    /// <summary>A click on the photo opens it full screen.</summary>
     private void OnPreviewClick(object sender, MouseButtonEventArgs e)
     {
-        if (e.ClickCount == 2)
-            FullscreenRequested?.Invoke();
+        e.Handled = true;
+        FullscreenRequested?.Invoke();
     }
 
     private void OnFullscreen(object sender, RoutedEventArgs e) => FullscreenRequested?.Invoke();
