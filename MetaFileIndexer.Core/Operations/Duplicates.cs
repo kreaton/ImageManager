@@ -91,6 +91,105 @@ public static class Duplicates
     }
 
     /// <summary>
+    /// Groups photos that look alike: their dHashes (stored by the quality check while scanning) differ in at most
+    /// <paramref name="maxDistance"/> of the 64 bits. As in PhotoSearch, each group is gathered around its largest photo
+    /// (most pixels, then most bytes), which comes first and is the one suggested to keep, so photos that only resemble
+    /// a neighbour can't be chained into one long group. Groups with most photos first.
+    /// </summary>
+    public static List<DuplicateGroup> FindLookAlikes(string databasePath, int maxDistance, FileFilter? filter = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = Schema.OpenReadOnly(databasePath);
+        var photos = new List<(long Id, ulong Hash, long Pixels, long Size)>();
+        using (var command = connection.CreateCommand())
+        {
+            var where = FileQuery.BuildWhere(filter ?? new FileFilter(), command);
+            // A hash of all zeros or all ones is a picture with no detail at all (one flat tone): not worth matching.
+            command.CommandText = $"""
+                SELECT f.id, q.dhash, COALESCE(i.width * i.height, 0), f.size
+                FROM files f
+                JOIN image_quality q ON q.file_id = f.id
+                LEFT JOIN image_meta i ON i.file_id = f.id
+                LEFT JOIN media_meta m ON m.file_id = f.id
+                LEFT JOIN locations l ON l.file_id = f.id
+                {(where.Length == 0 ? "WHERE" : where + " AND")} q.dhash IS NOT NULL AND q.dhash NOT IN (0, -1)
+                """;
+            using var r = command.ExecuteReader();
+            while (r.Read())
+                photos.Add((r.GetInt64(0), unchecked((ulong)r.GetInt64(1)), r.GetInt64(2), r.GetInt64(3)));
+        }
+
+        var order = photos.OrderByDescending(p => p.Pixels).ThenByDescending(p => p.Size).ThenBy(p => p.Id).ToArray();
+        var hashes = order.Select(p => p.Hash).ToArray();
+        var taken = new bool[order.Length];
+        var found = new List<List<(long Id, int Distance)>>();
+        for (int i = 0; i < order.Length; i++)
+        {
+            if (taken[i])
+                continue;
+            if ((i & 1023) == 0)
+                cancellationToken.ThrowIfCancellationRequested();
+            List<(long, int)>? group = null;
+            var hash = hashes[i];
+            for (int j = i + 1; j < order.Length; j++)
+            {
+                if (taken[j])
+                    continue;
+                var distance = System.Numerics.BitOperations.PopCount(hash ^ hashes[j]);
+                if (distance > maxDistance)
+                    continue;
+                taken[j] = true;
+                (group ??= [(order[i].Id, 0)]).Add((order[j].Id, distance));
+            }
+            if (group is not null)
+                found.Add(group);
+        }
+
+        var rows = FileQuery.ByIds(connection, found.SelectMany(g => g.Select(m => m.Id)).ToList()).ToDictionary(r => r.Id);
+        var groups = found
+            .Select(g => g.Where(m => rows.ContainsKey(m.Id)).ToList())
+            .Where(g => g.Count > 1)
+            .OrderByDescending(g => g.Count)
+            .ThenBy(g => g.Sum(m => m.Distance))
+            .Select((g, n) =>
+            {
+                var files = g.Select(m => rows[m.Id]).ToList();
+                for (var k = 0; k < files.Count; k++)
+                {
+                    files[k].Group = n + 1;
+                    files[k].Keep = k == 0;
+                    files[k].Distance = g[k].Distance;
+                }
+                return new DuplicateGroup(n + 1, files);
+            })
+            .ToList();
+        return groups;
+    }
+
+    /// <summary>
+    /// How many photos the look-alike search can't take part in yet because they have no dHash: scanned before the
+    /// look-alike search existed or with Image quality off. Online-only placeholders aren't counted.
+    /// </summary>
+    public static long CountWithoutDHash(string databasePath, FileFilter? filter = null)
+    {
+        using var connection = Schema.OpenReadOnly(databasePath);
+        using var command = connection.CreateCommand();
+        var where = FileQuery.BuildWhere(filter ?? new FileFilter(), command);
+        var extensions = string.Join(", ", ImageQuality.Extensions.Select(e => $"'{e}'"));
+        command.CommandText = $"""
+            SELECT COUNT(*)
+            FROM files f
+            LEFT JOIN image_quality q ON q.file_id = f.id
+            LEFT JOIN image_meta i ON i.file_id = f.id
+            LEFT JOIN media_meta m ON m.file_id = f.id
+            LEFT JOIN locations l ON l.file_id = f.id
+            {(where.Length == 0 ? "WHERE" : where + " AND")} f.size > 0 AND lower(f.extension) IN ({extensions})
+                AND q.dhash IS NULL AND q.error IS NULL
+            """;
+        return Convert.ToInt64(command.ExecuteScalar());
+    }
+
+    /// <summary>
     /// The copy to keep first: one in a file format that fits its contents and isn't invalid, then the one with
     /// the earliest date, then the one in the shortest path (most likely the original place), then by name.
     /// </summary>

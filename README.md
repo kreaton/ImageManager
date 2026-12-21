@@ -78,6 +78,10 @@ On **Files**, select files (or none, for every file listed) and choose **Copy to
 
 On **Duplicates**, tick what copies have in common: name, name without extension, size, date taken, camera and/or contents, then **Find**. **Hash probable matches** computes SHA-256 only for files in a group, stores it, and with **contents** ticked narrows the groups to real copies. **Select extra copies** keeps the best one of each group (no problem first, then the earliest date, then the shortest path) and selects the rest, ready to delete to the Recycle Bin or move away.
 
+**Photos that look alike** finds resized, re-saved, lightly edited and burst copies that no hash would match. While scanning, **Image quality** also stores each photo's *dHash*: a 64-bit fingerprint saying, for a 9 × 8 gray miniature, whether each cell is brighter than its right neighbour. Photos that look the same differ in only a few bits; the slider sets how many may differ, from 0 (the same fingerprint) to 12. Each group is gathered around its largest photo, which is marked **keep**, so photos that only resemble a neighbour can't be chained together. The fingerprint compares light and dark areas, not content: at a loose setting, unrelated photos with similar composition can land in a group, so look before deleting. Photos scanned before this existed get their fingerprint at the next scan.
+
+Groups are shown as **Thumbnails** (a heading per group, each photo with its size, date and quality problems) or as a **List**. Ctrl- or Shift-click to select several, **Del** to delete, and double-click or Enter to compare a group full screen with the arrow keys.
+
 ### Fix wrong dates, wrong extensions and broken files
 
 On **Fix**, choose what to fix and **Preview** to list the files and what would change, then **Apply** to the selected files (or every file listed):
@@ -127,7 +131,7 @@ Each photo or video gets one best date: the earliest plausible date from its EXI
 |---|---|
 | Add places | Looks up the GeoNames place of every GPS position while scanning (needs the index loaded). Without an index, positions are still stored; **Add missing places** on **Places** does it later. |
 | Parallel reads | How many files are read at once. **Auto** asks Windows about the drive: 8 for SSDs and USB disks, 4 for spinning disks. |
-| Image quality | On by default. Decodes every photo (JPEG, HEIC, WebP, TIFF) to measure its sharpness, brightness and contrast, and flags blurry, soft, dark, bright, low-contrast, blank and damaged ones. The **Files** tab shows them in the **Quality**, **Sharpness**, **Brightness** and **Contrast** columns, and **Only poor quality** lists the flagged ones. It reads the whole photo, so a scan takes longer; with it on, a rescan also reads unchanged photos that have no quality yet. The limits are strict on purpose: fog, night shots and soft backgrounds can be flagged without being faulty. |
+| Image quality | On by default. Decodes every photo (JPEG, HEIC, WebP, TIFF) to measure its sharpness, brightness and contrast, and flags blurry, soft, dark, bright, low-contrast, blank and damaged ones. It also stores the fingerprint that **Photos that look alike** on **Duplicates** uses. The **Files** tab shows them in the **Quality**, **Sharpness**, **Brightness** and **Contrast** columns, and **Only poor quality** lists the flagged ones. It reads the whole photo, so a scan takes longer; with it on, a rescan also reads unchanged photos that have no quality yet. The limits are strict on purpose: fog, night shots and soft backgrounds can be flagged without being faulty. |
 | Check JPEGs are complete | Reads JPEGs to the end to find cut-off ones. Slower; can also be done later from **Fix**. |
 | Store all tags | Also keeps every raw tag found, as name/value rows. |
 | Read cloud files | Also opens OneDrive/iCloud/Dropbox placeholders. **This makes the provider download them.** Off by default: placeholders still get their name, size and dates, but aren't previewed. |
@@ -153,7 +157,7 @@ Uninstalling removes only the app, so the downloads and the index are still ther
 | `file_dates` | Every date found in a file's metadata, by source |
 | `image_meta`, `media_meta`, `document_meta`, `executable_meta` | Typed metadata per kind of file |
 | `locations` | GPS position, and the GeoNames place, region and country with its distance |
-| `image_quality` | The quality check of a photo: sharpness, brightness, contrast, the share of very dark and very bright pixels, problems (such as `dark, blurry`), decoder warnings, and why it couldn't be read |
+| `image_quality` | The quality check of a photo: sharpness, brightness, contrast, the share of very dark and very bright pixels, problems (such as `dark, blurry`), decoder warnings, why it couldn't be read, and `dhash`, the 64-bit fingerprint for finding photos that look alike (stored as a signed integer) |
 | `tag_names`, `metadata_tags` | Every raw tag, when stored; view: `metadata_tags_view` |
 
 The view `file_view` joins the files with their camera, dimensions, duration, place and quality (`sharpness`, `brightness`, `contrast`, `quality`):

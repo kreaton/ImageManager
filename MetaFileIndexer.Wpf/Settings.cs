@@ -25,6 +25,9 @@ public sealed class Settings
     public string FolderPattern { get; set; } = @"{date:yyyy}\{date:MM}";
     public string RenamePattern { get; set; } = "{date:yyyy-MM-dd HH.mm.ss}";
     public int DuplicateKeys { get; set; } = 4 | 32; // size and content
+    public bool DuplicateLookAlike { get; set; }
+    public int DuplicateDistance { get; set; } = 4;
+    public bool DuplicateList { get; set; }
     public bool SetDatesOnCopy { get; set; }
 
     // Export tab: every file of a kind into folders below an output folder.

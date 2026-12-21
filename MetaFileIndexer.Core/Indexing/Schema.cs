@@ -212,7 +212,8 @@ public static class Schema
         -- level 0-255 (under 60 dark, over 195 bright), contrast its standard deviation (under 25 flat, under 8 blank),
         -- dark_fraction and bright_fraction the share of pixels under 16 and over 240. problems holds short labels
         -- (blurry, soft, dark, bright, low contrast, blank, damaged) separated by ", ", NULL when none; warnings the
-        -- decoder's warnings; error why the picture couldn't be measured.
+        -- decoder's warnings; error why the picture couldn't be measured. dhash is the 64 bit difference hash (signed)
+        -- that finds photos that look alike.
         CREATE TABLE IF NOT EXISTS image_quality (
             file_id         INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
             sharpness       REAL,
@@ -222,7 +223,8 @@ public static class Schema
             bright_fraction REAL,
             problems        TEXT,
             warnings        TEXT,
-            error           TEXT
+            error           TEXT,
+            dhash           INTEGER
         );
         CREATE INDEX IF NOT EXISTS ix_image_quality_problems ON image_quality(problems) WHERE problems IS NOT NULL;
         """;
@@ -267,6 +269,9 @@ public static class Schema
             throw new InvalidOperationException(
                 $"The database was made by a newer version of Meta File Indexer (schema {version}, this version knows {Version}).");
         Execute(connection, CreateSql);
+        // Databases made before the look-alike search have image_quality without dhash.
+        if (Convert.ToInt64(Scalar(connection, "SELECT COUNT(*) FROM pragma_table_info('image_quality') WHERE name = 'dhash'")) == 0)
+            Execute(connection, "ALTER TABLE image_quality ADD COLUMN dhash INTEGER");
         Execute(connection, ViewSql);
         Execute(connection, $"PRAGMA user_version = {Version}");
         return connection;

@@ -544,6 +544,7 @@ public partial class MainWindow : Window
         foreach (var grid in new[] { FilesGrid, DuplicatesGrid })
             if (grid.ItemsSource is List<FileRow> list && list.RemoveAll(r => ids.Contains(r.Id)) > 0)
                 grid.Items.Refresh();
+        RemoveFromDuplicateGroups(ids);
         ShowFilesOnMap(fit: false);
         if (FixGrid.ItemsSource is System.Collections.IList fixes)
         {

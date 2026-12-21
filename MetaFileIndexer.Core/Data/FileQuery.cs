@@ -69,6 +69,9 @@ public sealed class FileRow
     /// <summary>Set by the duplicates view: the group a row belongs to and whether it is the copy to keep.</summary>
     public int Group { get; set; }
     public bool Keep { get; set; }
+
+    /// <summary>Set by the look-alike search: how many of the 64 dHash bits differ from the group's first photo.</summary>
+    public int? Distance { get; set; }
 }
 
 /// <summary>What to list. Empty properties don't filter.</summary>

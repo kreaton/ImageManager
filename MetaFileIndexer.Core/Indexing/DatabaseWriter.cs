@@ -81,9 +81,9 @@ internal sealed class DatabaseWriter : IDisposable
 
         _insertQuality = Command("""
             INSERT OR REPLACE INTO image_quality(file_id, sharpness, brightness, contrast, dark_fraction, bright_fraction,
-                                                 problems, warnings, error)
-            VALUES (@file, @sharpness, @brightness, @contrast, @dark, @bright, @problems, @warnings, @error)
-            """, "@file", "@sharpness", "@brightness", "@contrast", "@dark", "@bright", "@problems", "@warnings", "@error");
+                                                 problems, warnings, error, dhash)
+            VALUES (@file, @sharpness, @brightness, @contrast, @dark, @bright, @problems, @warnings, @error, @dhash)
+            """, "@file", "@sharpness", "@brightness", "@contrast", "@dark", "@bright", "@problems", "@warnings", "@error", "@dhash");
 
         _insertDate = Command("INSERT INTO file_dates(file_id, source, value) VALUES (@file, @source, @value)", "@file", "@source", "@value");
         _insertLocation = Command("""
@@ -210,6 +210,8 @@ internal sealed class DatabaseWriter : IDisposable
             q["@warnings"].Value = report?.DecoderWarnings is { Count: > 0 } warnings
                 ? string.Join("; ", warnings.Distinct()) : DBNull.Value;
             q["@error"].Value = (object?)file.QualityError ?? DBNull.Value;
+            // SQLite integers are signed: the 64 bits are stored as they are.
+            q["@dhash"].Value = report is null ? DBNull.Value : unchecked((long)report.DHash);
             Run(_insertQuality);
         }
 

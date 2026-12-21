@@ -52,6 +52,12 @@ public sealed record QualityReport(
         return list;
     }
 
+    /// <summary>
+    /// The difference hash (dHash) of the picture, for finding photos that look alike: 64 bits saying whether each
+    /// cell of a 9 × 8 gray miniature is brighter than its right neighbour. Photos that look the same differ in few bits.
+    /// </summary>
+    public ulong DHash { get; init; }
+
     public string Measurements =>
         $"(sharpness {Sharpness:0}, brightness {MeanBrightness:0}/255, contrast {Contrast:0})";
 }
@@ -93,7 +99,50 @@ public static class ImageQuality
         using var pixels = image.GetPixelsUnsafe();
         var gray = pixels.ToByteArray(0, 0, image.Width, image.Height, "R")
             ?? throw new InvalidOperationException("No pixels were decoded.");
-        return Analyze(gray, width, height, warnings);
+        return Analyze(gray, width, height, warnings) with { DHash = DifferenceHash(gray, width, height) };
+    }
+
+    /// <summary>
+    /// dHash as PhotoSearch computes it: the picture is averaged into 9 × 8 cells, and each bit says whether a cell is
+    /// brighter than the one to its right, row by row from the top left.
+    /// </summary>
+    /// <param name="px">The picture in gray, one byte per pixel, row by row.</param>
+    public static ulong DifferenceHash(byte[] px, int width, int height)
+    {
+        Span<double> cells = stackalloc double[72];
+        for (int i = 0; i < cells.Length; i++)
+        {
+            int cx = i % 9, cy = i / 9;
+            int x0 = cx * width / 9, x1 = Math.Max(x0 + 1, (cx + 1) * width / 9);
+            int y0 = cy * height / 8, y1 = Math.Max(y0 + 1, (cy + 1) * height / 8);
+            long sum = 0;
+            for (int y = y0; y < Math.Min(y1, height); y++)
+                for (int x = x0; x < Math.Min(x1, width); x++)
+                    sum += px[y * width + x];
+            cells[i] = (double)sum / ((x1 - x0) * (y1 - y0));
+        }
+
+        ulong hash = 0;
+        for (int i = 0; i < cells.Length; i++)
+            if (i % 9 != 8)
+                hash = (hash << 1) | (cells[i] > cells[i + 1] ? 1UL : 0);
+        return hash;
+    }
+
+    /// <summary>
+    /// A small upright JPEG of a photo, at most <paramref name="maxSide"/> pixels, for thumbnails. Decodes HEIC too.
+    /// </summary>
+    public static byte[] Thumbnail(string path, int maxSide)
+    {
+        var settings = new MagickReadSettings();
+        settings.SetDefine(MagickFormat.Jpeg, "size", $"{maxSide * 2}x{maxSide * 2}");
+        using var stream = Extractor.OpenRead(path);
+        using var image = new MagickImage(stream, settings);
+        image.AutoOrient();
+        image.Thumbnail(new MagickGeometry((uint)maxSide, (uint)maxSide));
+        image.Format = MagickFormat.Jpeg;
+        image.Quality = 85;
+        return image.ToByteArray();
     }
 
     /// <param name="px">The picture in gray, one byte per pixel, row by row.</param>

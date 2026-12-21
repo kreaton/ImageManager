@@ -219,8 +219,8 @@ public static class Scanner
     private sealed record Existing(long Id, long Size, string? Modified, int Extractor, bool HasQuality);
 
     /// <summary>
-    /// An unchanged photo is read again when the quality check is on and it has none yet (scanned before the check
-    /// existed, or with it off), unless it is a cloud placeholder that won't be opened.
+    /// An unchanged photo is read again when the quality check is on and it has none yet, or no dHash (scanned before
+    /// the check or the look-alike search existed, or with it off), unless it is a cloud placeholder that won't be opened.
     /// </summary>
     private static bool NeedsQuality(ScanOptions options, FoundFile file, Existing known) =>
         options.CheckQuality && !known.HasQuality && file.Size > 0 &&
@@ -284,7 +284,8 @@ public static class Scanner
         var existing = new Dictionary<string, Existing>(StringComparer.OrdinalIgnoreCase);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT f.id, f.path, f.size, f.modified_utc, f.extractor, q.file_id IS NOT NULL
+            SELECT f.id, f.path, f.size, f.modified_utc, f.extractor,
+                   q.file_id IS NOT NULL AND (q.dhash IS NOT NULL OR q.error IS NOT NULL)
             FROM files f LEFT JOIN image_quality q ON q.file_id = f.id
             WHERE f.root_id = @root
             """;
