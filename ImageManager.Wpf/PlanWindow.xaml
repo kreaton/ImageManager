@@ -39,8 +39,9 @@
         </Grid>
 
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <CheckBox x:Name="SkipBox" Content="Skip files already there (same name and size)" Margin="0,0,16,0" IsChecked="True" Checked="OnChanged" Unchecked="OnChanged"
-                      ToolTip="So a copy can be repeated. Otherwise a name that is taken gets _1, _2 and so on" />
+            <CheckBox x:Name="SkipBox" Content="Skip files already in the target folder" Margin="0,0,16,0" IsChecked="True" Checked="OnChanged" Unchecked="OnChanged"
+                      ToolTipService.ShowDuration="60000"
+                      ToolTip="Leaves out a file when the target folder already has one with the same name and size&#10;where it would go, so a copy can be repeated.&#10;&#10;Unticked: the file is written again, as name_1, name_2 and so on." />
             <CheckBox x:Name="DatesBox" Content="Give copies their best date as created and modified date" Margin="0,0,16,0"
                       ToolTip="As ImageArchiver does. The files' contents are never changed" />
         </WrapPanel>

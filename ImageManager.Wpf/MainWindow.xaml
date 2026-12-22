@@ -529,8 +529,12 @@
                     </WrapPanel>
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <CheckBox x:Name="ExportMove" Content="Move instead of copy" Margin="0,0,16,0" Checked="OnExportChanged" Unchecked="OnExportChanged" />
-                        <CheckBox x:Name="ExportSkipExisting" Content="Skip files already there (same name and size)" Margin="0,0,16,0"
-                                  Checked="OnExportChanged" Unchecked="OnExportChanged" ToolTip="So an export can be repeated. Otherwise a name that is taken gets _1, _2 and so on" />
+                        <CheckBox x:Name="ExportSkipExisting" Content="Skip files exported before" Margin="0,0,16,0" ToolTipService.ShowDuration="60000"
+                                  Checked="OnExportChanged" Unchecked="OnExportChanged"
+                                  ToolTip="Leaves out a file when the output folder already has one with the same name and size&#10;where it would go, so you can repeat an export and copy only what is new.&#10;&#10;Unticked: the file is exported again, as name_1, name_2 and so on." />
+                        <CheckBox x:Name="ExportSkipDuplicates" Content="Skip duplicates among the files" Margin="0,0,16,0" ToolTipService.ShowDuration="60000"
+                                  Checked="OnExportChanged" Unchecked="OnExportChanged"
+                                  ToolTip="When several of the files to export have identical contents, only the first is exported,&#10;even if their names or folders differ. With Move, the others stay where they are.&#10;Files of the same size are read to compare them, so Preview can take a while.&#10;Online-only cloud files are not read.&#10;&#10;Unticked: every copy is exported; a name that is taken gets _1, _2 and so on." />
                         <CheckBox x:Name="ExportSetDates" Content="Give copies their best date as created and modified date" Margin="0,0,16,0"
                                   ToolTip="The files' contents are never changed" />
                     </WrapPanel>

@@ -24,6 +24,7 @@ public partial class MainWindow
         ExportKindsBox.SelectedIndex = Math.Clamp(_settings.ExportFiles, 0, 4);
         ExportMove.IsChecked = _settings.ExportMove;
         ExportSkipExisting.IsChecked = _settings.ExportSkipExisting;
+        ExportSkipDuplicates.IsChecked = _settings.ExportSkipDuplicates;
         ExportSetDates.IsChecked = _settings.ExportSetDates;
         ExportSkipCloud.IsChecked = _settings.ExportSkipCloud;
         ExportPatternHelp.Text = "Tokens: " + NamePattern.Help + ". {yyyy} {mm} {dd} {yyyymmdd} and {date:format} take the date chosen below. " +
@@ -38,6 +39,7 @@ public partial class MainWindow
         _settings.ExportFiles = Math.Max(0, ExportKindsBox.SelectedIndex);
         _settings.ExportMove = ExportMove.IsChecked == true;
         _settings.ExportSkipExisting = ExportSkipExisting.IsChecked == true;
+        _settings.ExportSkipDuplicates = ExportSkipDuplicates.IsChecked == true;
         _settings.ExportSetDates = ExportSetDates.IsChecked == true;
         _settings.ExportSkipCloud = ExportSkipCloud.IsChecked == true;
     }
@@ -85,6 +87,7 @@ public partial class MainWindow
         var filter = kinds == 3 ? CurrentFilter() : new FileFilter();
         var skipCloud = ExportSkipCloud.IsChecked == true;
         var skipExisting = ExportSkipExisting.IsChecked == true;
+        var skipDuplicates = ExportSkipDuplicates.IsChecked == true;
         var database = _loadedDatabase;
         SaveExportSettings();
         _settings.Save();
@@ -92,7 +95,7 @@ public partial class MainWindow
         ExportStatus.Text = "Planning...";
         try
         {
-            var (plan, files, cloud, there) = await Task.Run(() =>
+            var (plan, files, cloud) = await Task.Run(() =>
             {
                 var rows = FileQuery.Find(database, filter, int.MaxValue).Rows
                     .Where(r => kinds switch
@@ -108,20 +111,24 @@ public partial class MainWindow
                         StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 var cloudCount = skipCloud ? rows.RemoveAll(r => r.IsCloudFile) : 0;
-                var planned = FileOps.PlanTransfer(rows, target, pattern.Length == 0 ? null : pattern, dates: dates);
+                var planned = FileOps.PlanTransfer(rows, target, pattern.Length == 0 ? null : pattern, dates: dates,
+                    skipExisting: skipExisting, skipDuplicates: skipDuplicates);
                 var preview = planned.Select(p => new PlanWindow.PreviewRow(p.File, p.Target,
-                    File.Exists(p.Target) ? (skipExisting ? "already there: skipped" : "taken") : "")).ToList();
-                return (planned, preview, cloudCount, preview.Count(r => r.Note.Length > 0));
+                    PlanWindow.SkipNote(p.Skip))).ToList();
+                return (planned, preview, cloudCount);
             });
             _exportPlan = plan;
             _exportPlanStale = false;
             ExportGrid.ItemsSource = files;
             var verb = ExportMove.IsChecked == true ? "moved" : "copied";
-            var size = plan.Sum(p => p.File.Size);
-            ExportStatus.Text = $"{plan.Count - there:N0} files ({Format.Bytes(size)}) will be {verb}" +
-                                (there > 0 ? $", {there:N0} {(skipExisting ? "already there" : "get a new name")}" : "") +
+            var (count, size) = ToExport(plan);
+            var there = plan.Count(p => p.Skip == PlanSkip.AlreadyThere);
+            var duplicates = plan.Count(p => p.Skip == PlanSkip.Duplicate);
+            ExportStatus.Text = $"{count:N0} files ({Format.Bytes(size)}) will be {verb}" +
+                                (there > 0 ? $", {there:N0} already there" : "") +
+                                (duplicates > 0 ? $", {duplicates:N0} duplicate{(duplicates == 1 ? "" : "s")} skipped" : "") +
                                 (cloud > 0 ? $", {cloud:N0} online-only files left out" : "") + ".";
-            return plan.Count > (skipExisting ? there : 0);
+            return count > 0;
         }
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or ArgumentException
                                        or IOException or FormatException or NotSupportedException)
@@ -133,9 +140,16 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>How many files of the plan aren't skipped, and their size.</summary>
+    private static (int Count, long Size) ToExport(IReadOnlyList<PlannedMove> plan)
+    {
+        var files = plan.Where(p => p.Skip == PlanSkip.None).ToList();
+        return (files.Count, files.Sum(p => p.File.Size));
+    }
+
     private async void OnExport(object sender, RoutedEventArgs e)
     {
-        if (_exportPlanStale || _exportPlan.Count == 0)
+        if (_exportPlanStale || ToExport(_exportPlan).Count == 0)
         {
             if (!await PlanExport())
                 return;
@@ -145,7 +159,8 @@ public partial class MainWindow
         var setDates = !move && ExportSetDates.IsChecked == true;
         var plan = _exportPlan;
         var target = ExportFolderText;
-        if (!Confirm($"{(move ? "Move" : "Copy")} {plan.Count:N0} files ({Format.Bytes(plan.Sum(p => p.File.Size))}) to {target}?" +
+        var (count, size) = ToExport(plan);
+        if (!Confirm($"{(move ? "Move" : "Copy")} {count:N0} files ({Format.Bytes(size)}) to {target}?" +
                      (move ? "\n\nMoved files leave their folders; files moved out of every scanned folder leave the database." : ""),
                 move ? MessageBoxImage.Warning : MessageBoxImage.Question))
             return;

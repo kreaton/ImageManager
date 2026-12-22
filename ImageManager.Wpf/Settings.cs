@@ -38,6 +38,7 @@ public sealed class Settings
     public int ExportFiles { get; set; }
     public bool ExportMove { get; set; }
     public bool ExportSkipExisting { get; set; } = true;
+    public bool ExportSkipDuplicates { get; set; } = true;
     public bool ExportSetDates { get; set; }
     public bool ExportSkipCloud { get; set; } = true;
 

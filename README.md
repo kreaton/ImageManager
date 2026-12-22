@@ -84,7 +84,7 @@ On **Export**, choose an output folder and a folder pattern, for example:
 
 Then pick which files: **Images** (the default), **Videos**, **Images and videos**, **Files matching the Files filters**, or **All files**. Choose whether the dates come from **the file date** (Explorer's Date modified, the default) or **the best date** (when the photo was taken).
 
-**Preview** lists where every file would go, without writing anything; **Export** copies them (or moves them, with **Move instead of copy**). Files already in the output folder are left alone. With **Skip files already there** ticked, an export can be repeated and copies only what is new. Online-only iCloud/OneDrive files are left out by default, since copying them would download them. Files without a value go to a folder of their own, such as `nodate`, `nolocation` or `nocamera`.
+**Preview** lists where every file would go, without writing anything; **Export** copies them (or moves them, with **Move instead of copy**). Files already in the output folder are left alone. Two options, which can be combined, leave files out: **Skip files exported before** leaves out files that the output folder already has (same name and size), so an export can be repeated and copies only what is new; **Skip duplicates among the files** exports only the first of files with identical contents, whatever their names. Online-only iCloud/OneDrive files are left out by default, since copying them would download them. Files without a value go to a folder of their own, such as `nodate`, `nolocation` or `nocamera`.
 
 ### Copy, move or rename a few files
 

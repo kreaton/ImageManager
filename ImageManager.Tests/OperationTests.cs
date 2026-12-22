@@ -130,6 +130,76 @@ public sealed class OperationTests : IDisposable
         Assert.Equal(2, _test.Count("SELECT COUNT(*) FROM files")); // the archive is not a scanned folder
     }
 
+    private OperationResult Export(string target, bool skipExisting, bool skipDuplicates, bool move = false) =>
+        FileOps.Transfer(_test.Database, FileOps.PlanTransfer(_test.Rows(), target, null,
+            skipExisting: skipExisting, skipDuplicates: skipDuplicates), move, skipExisting);
+
+    private static string[] Names(string folder) =>
+        Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();
+
+    [Theory]
+    [InlineData(false, false, 4, 4)]
+    [InlineData(true, false, 4, 0)]
+    [InlineData(false, true, 3, 3)]
+    [InlineData(true, true, 3, 0)]
+    public async Task Skipping_exported_files_and_skipping_duplicates_are_independent(bool existing, bool duplicates, int first, int second)
+    {
+        _test.Write(@"one\a.txt", "same content");
+        _test.Write(@"two\a.txt", "same content");
+        _test.Write(@"two\b.txt", "diff content"); // same size, different bytes
+        _test.Write(@"two\c.txt", "something else altogether");
+        await _test.Scan();
+        var target = Path.Combine(_test.Folder, "archive");
+
+        var result = Export(target, existing, duplicates);
+        Assert.Empty(result.Failed);
+        Assert.Equal((first, 4 - first), (result.Done, result.Skipped));
+        var again = Export(target, existing, duplicates);
+        Assert.Empty(again.Failed);
+        Assert.Equal((second, 4 - second), (again.Done, again.Skipped));
+        Assert.Equal(first + second, Names(target).Length);
+    }
+
+    [Fact]
+    public async Task Different_files_of_the_same_name_are_both_exported_once_however_often_it_runs()
+    {
+        _test.Write(@"one\a.txt", "one photo");
+        _test.Write(@"two\a.txt", "quite another photo");
+        await _test.Scan();
+        var target = Path.Combine(_test.Folder, "archive");
+
+        Assert.Equal(2, Export(target, true, true).Done);
+        Assert.Equal((0, 2), (Export(target, true, true) is var again ? (again.Done, again.Skipped) : default));
+        Assert.Equal(["a.txt", "a_1.txt"], Names(target));
+    }
+
+    [Fact]
+    public async Task Identical_files_of_different_names_are_duplicates_and_a_move_leaves_them_in_place()
+    {
+        var a = _test.Write("a.txt", "same content");
+        var b = _test.Write("b.txt", "same content");
+        await _test.Scan();
+        var target = Path.Combine(_test.Folder, "archive");
+
+        var result = Export(target, true, true, move: true);
+        Assert.Equal((1, 1), (result.Done, result.Skipped));
+        Assert.Single(Names(target));
+        Assert.Single(new[] { a, b }, File.Exists);
+    }
+
+    [Fact]
+    public async Task A_file_edited_since_it_was_hashed_is_not_a_duplicate()
+    {
+        _test.Write("a.txt", "same content");
+        var b = _test.Write("b.txt", "same content");
+        await _test.Scan();
+        await Duplicates.HashCandidatesAsync(_test.Database, DuplicateKeys.Size);
+        File.WriteAllText(b, "diff content");
+        File.SetLastWriteTimeUtc(b, DateTime.UtcNow.AddMinutes(5));
+
+        Assert.Equal(2, Export(Path.Combine(_test.Folder, "archive"), true, true).Done);
+    }
+
     [Fact]
     public async Task Moving_within_the_scanned_folder_keeps_the_row_and_its_metadata()
     {

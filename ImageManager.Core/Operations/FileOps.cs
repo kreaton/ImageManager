@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 
 namespace ImageManager.Core;
@@ -12,8 +13,18 @@ public sealed record OperationResult(int Done, int Skipped, List<(string Path, s
         (Cancelled ? " (cancelled)" : "");
 }
 
-/// <summary>A planned change: a file and where it goes.</summary>
-public sealed record PlannedMove(FileRow File, string Target)
+/// <summary>Why a planned file is left out.</summary>
+public enum PlanSkip
+{
+    None,
+    /// <summary>The target folder had it before the run: a file of the same name and size.</summary>
+    AlreadyThere,
+    /// <summary>Another file in the same run has identical contents.</summary>
+    Duplicate,
+}
+
+/// <summary>A planned change: a file and where it goes, or for a file left out, where its contents already are or will be.</summary>
+public sealed record PlannedMove(FileRow File, string Target, PlanSkip Skip = PlanSkip.None)
 {
     public string TargetName => Path.GetFileName(Target);
 }
@@ -92,8 +103,10 @@ public static class FileOps
     /// Where each file goes in <paramref name="targetFolder"/>, below an optional folder pattern such as
     /// <c>{date:yyyy}\{date:MM}</c>. A name that is taken gets _1, _2 and so on.
     /// </summary>
+    /// <param name="skipExisting">Leave out files that the target folder has already (same name and size), so a run can be repeated.</param>
+    /// <param name="skipDuplicates">Of files with identical contents, keep only the first, whatever their names. Reads files of equal size.</param>
     public static List<PlannedMove> PlanTransfer(IReadOnlyList<FileRow> files, string targetFolder, string? folderPattern,
-        string? namePattern = null, PatternDate dates = PatternDate.Best)
+        string? namePattern = null, PatternDate dates = PatternDate.Best, bool skipExisting = true, bool skipDuplicates = false)
     {
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var plan = new List<PlannedMove>();
@@ -110,14 +123,80 @@ public static class FileOps
                 continue;
             plan.Add(new PlannedMove(file, target));
         }
-        // Unique names are given after planning so identical names in one run get numbered in order.
-        return plan.Select(p => p with { Target = FreeNameFor(p, taken) }).ToList();
+        // Names are settled after planning so identical names in one run get numbered in order.
+        var duplicateOf = skipDuplicates ? FindDuplicates(plan) : [];
+        var settled = new List<PlannedMove>(plan.Count);
+        for (var i = 0; i < plan.Count; i++)
+            // A duplicate points at the target of the copy that is kept, which always comes before it.
+            settled.Add(duplicateOf.TryGetValue(i, out var first)
+                ? plan[i] with { Target = settled[first].Target, Skip = PlanSkip.Duplicate }
+                : Settle(plan[i], taken, skipExisting));
+        return settled;
+    }
 
-        static string FreeNameFor(PlannedMove move, HashSet<string> taken)
+    /// <summary>
+    /// The first of name.ext, name_1.ext, name_2.ext... that is free, or that holds this file from an earlier run.
+    /// The numbered names are looked at too, or a repeated run would copy a file saved as name_1 again as name_2.
+    /// </summary>
+    private static PlannedMove Settle(PlannedMove move, HashSet<string> taken, bool skipExisting)
+    {
+        for (var n = 0; ; n++)
         {
-            var target = SameFileThere(move) ? move.Target : FreeName(move.Target, taken);
-            taken.Add(target);
-            return target;
+            var candidate = move with { Target = Numbered(move.Target, n) };
+            if (taken.Contains(candidate.Target))
+                continue;
+            if (skipExisting && SameFileThere(candidate))
+                candidate = candidate with { Skip = PlanSkip.AlreadyThere };
+            else if (File.Exists(candidate.Target) || Directory.Exists(candidate.Target))
+                continue;
+            taken.Add(candidate.Target);
+            return candidate;
+        }
+    }
+
+    /// <summary>
+    /// The files whose contents are identical to an earlier one's, as index to index of the first. Only files of equal
+    /// size are read. Online-only files without a known hash are never read (that would download them), and empty files
+    /// and files that can't be read don't count as duplicates.
+    /// </summary>
+    private static Dictionary<int, int> FindDuplicates(List<PlannedMove> plan)
+    {
+        var hashed = plan.Select((p, index) => (p.File, Index: index))
+            .Where(x => x.File.Size > 0)
+            .GroupBy(x => x.File.Size)
+            .Where(g => g.Count() > 1)
+            .SelectMany(g => g)
+            .AsParallel().WithDegreeOfParallelism(4)
+            .Select(x => (x.Index, Hash: ContentHash(x.File)))
+            .ToList();
+        var duplicates = new Dictionary<int, int>();
+        foreach (var group in hashed.Where(x => x.Hash is not null).GroupBy(x => x.Hash))
+        {
+            var indexes = group.Select(x => x.Index).Order().ToList();
+            foreach (var index in indexes.Skip(1))
+                duplicates[index] = indexes[0];
+        }
+        return duplicates;
+    }
+
+    /// <summary>The SHA-256 from the database when the file is unchanged since the scan, otherwise of the file itself.</summary>
+    private static string? ContentHash(FileRow file)
+    {
+        try
+        {
+            var info = new FileInfo(file.Path);
+            if (!info.Exists)
+                return null;
+            if (file.Sha256 is not null && info.Length == file.Size && Schema.Utc(info.LastWriteTimeUtc) == file.ModifiedUtc)
+                return file.Sha256;
+            if (file.IsCloudFile || Extractor.IsCloudFile(info.Attributes))
+                return null;
+            using var stream = Extractor.OpenRead(file.Path);
+            return Convert.ToHexStringLower(SHA256.HashData(stream));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -141,6 +220,12 @@ public static class FileOps
             if (cancellationToken.IsCancellationRequested)
                 return new OperationResult(done, skipped, failed, log, true);
             progress?.Report(new OperationProgress(i++, plan.Count, item.File.Path));
+            if (item.Skip == PlanSkip.Duplicate)
+            {
+                skipped++;
+                log.Add($"skipped   {item.File.Path}: duplicate of the file for {item.Target}");
+                continue;
+            }
             try
             {
                 if (!File.Exists(item.File.Path))
@@ -338,16 +423,15 @@ public static class FileOps
     internal static string FreeName(string path, ISet<string>? taken = null)
     {
         bool Free(string p) => !File.Exists(p) && !Directory.Exists(p) && taken?.Contains(p) != true;
-        if (Free(path))
-            return path;
-        var directory = Path.GetDirectoryName(path)!;
-        var name = Path.GetFileNameWithoutExtension(path);
-        var extension = Path.GetExtension(path);
-        for (var n = 1; ; n++)
+        for (var n = 0; ; n++)
         {
-            var candidate = Path.Combine(directory, $"{name}_{n}{extension}");
+            var candidate = Numbered(path, n);
             if (Free(candidate))
                 return candidate;
         }
     }
+
+    /// <summary>name.ext for 0, name_1.ext for 1 and so on.</summary>
+    private static string Numbered(string path, int n) => n == 0 ? path
+        : Path.Combine(Path.GetDirectoryName(path)!, $"{Path.GetFileNameWithoutExtension(path)}_{n}{Path.GetExtension(path)}");
 }

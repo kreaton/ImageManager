@@ -18,6 +18,13 @@ public partial class PlanWindow : Window
 
     public sealed record PreviewRow(FileRow File, string Target, string Note);
 
+    public static string SkipNote(PlanSkip skip) => skip switch
+    {
+        PlanSkip.AlreadyThere => "already there: skipped",
+        PlanSkip.Duplicate => "duplicate: skipped",
+        _ => "",
+    };
+
     public IReadOnlyList<PlannedMove> Plan { get; private set; } = [];
     public bool SkipExisting => SkipBox.IsChecked == true;
     public bool SetDates => DatesBox.IsChecked == true;
@@ -98,7 +105,8 @@ public partial class PlanWindow : Window
                     OkButton.IsEnabled = false;
                     return;
                 }
-                Plan = FileOps.PlanTransfer(_files, target, FolderPatternBox.IsChecked == true ? FolderPatternText.Text : null, NamePatternValue);
+                Plan = FileOps.PlanTransfer(_files, target, FolderPatternBox.IsChecked == true ? FolderPatternText.Text : null, NamePatternValue,
+                    skipExisting: SkipExisting);
             }
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or FormatException or NotSupportedException)
@@ -110,7 +118,7 @@ public partial class PlanWindow : Window
         }
 
         var rows = Plan.Select(p => new PreviewRow(p.File, p.Target,
-            File.Exists(p.Target) ? (SkipExisting && _mode != PlanMode.Rename ? "already there: skipped" : "taken") : "")).ToList();
+            _mode == PlanMode.Rename && File.Exists(p.Target) ? "taken" : SkipNote(p.Skip))).ToList();
         PreviewGrid.ItemsSource = rows;
         var skipped = rows.Count(r => r.Note.Length > 0);
         var unchanged = _files.Count - Plan.Count;
