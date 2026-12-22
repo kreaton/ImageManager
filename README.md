@@ -1,28 +1,30 @@
-# Meta File Indexer
+# Image Manager
 
-[![Release](https://img.shields.io/github/v/release/kreaton/MetaFileIndexer)](https://github.com/kreaton/MetaFileIndexer/releases)
+[![Release](https://img.shields.io/github/v/release/kreaton/ImageManager)](https://github.com/kreaton/ImageManager/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![.NET 10](https://img.shields.io/badge/.NET-10-lightgrey)
 ![WPF](https://img.shields.io/badge/UI-WPF-lightgrey)
 
-<img src="MetaFileIndexer.Wpf/Assets/MetaFileIndexer-256.png" alt="Meta File Indexer icon" width="96" align="right" />
+<img src="ImageManager.Wpf/Assets/ImageManager-256.png" alt="Image Manager icon" width="96" align="right" />
 
 **Index a folder tree into a SQLite database of files, metadata and places, then find photos on a map, sort them into folders by date, camera or place, find duplicates, and fix dates and extensions.**
 
-Meta File Indexer replaces File Database and ImageArchiver, which are retired, and takes the place lookup and map from GeoLookup. It scans a folder and records every file with the metadata it can read from photos, video, music, PDFs, Office documents and programs. It also records the best date for each photo or video, and where it was taken, as a GeoNames place found from its GPS position. Everything else works from that database, so it is fast even on a slow or large drive.
+Image Manager replaces File Database and ImageArchiver, which are retired, and takes the place lookup and map from GeoLookup. It scans a folder and records every file with the metadata it can read from photos, video, music, PDFs, Office documents and programs. It also records the best date for each photo or video, and where it was taken, as a GeoNames place found from its GPS position. Everything else works from that database, so it is fast even on a slow or large drive.
 
 ## Install
 
-**[Download the installer](https://github.com/kreaton/MetaFileIndexer/releases)**: open the newest release and run `MetaFileIndexer-win-Setup.exe`. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
+**[Download the installer](https://github.com/kreaton/ImageManager/releases)**: open the newest release and run `ImageManager-win-Setup.exe`. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
 
-The installer isn't code-signed, so Windows may warn you about it. To continue, choose **More info → Run anyway**. The app updates itself in the background; the ⓘ button on the top bar has **Check for updates**. To upgrade by hand, run a newer `MetaFileIndexer-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
+The installer isn't code-signed, so Windows may warn you about it. To continue, choose **More info → Run anyway**. The app updates itself in the background; the ⓘ button on the top bar has **Check for updates**. To upgrade by hand, run a newer `ImageManager-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
+
+**Coming from Meta File Indexer?** That is what Image Manager was called up to version 1.0.1. It doesn't update itself into Image Manager, because the installer's name changed: install Image Manager once, then uninstall Meta File Indexer in **Settings → Apps**. The first time Image Manager starts it takes over Meta File Indexer's settings, its database (`Documents\MetaFileIndexer.db` stays where it is and is opened as before), and its downloaded GeoNames files, place index and map cache. Old links to `github.com/kreaton/MetaFileIndexer` lead here.
 
 ## Quickstart
 
 Sort a photo library into year and month folders in five minutes:
 
-1. Run the installer, start **Meta File Indexer**, and keep the suggested database (`Documents\MetaFileIndexer.db`).
+1. Run the installer, start **Image Manager**, and keep the suggested database (`Documents\ImageManager.db`).
 2. On **Scan**, **Browse...** to your photo folder and click **Scan**. Wait for the count at the bottom to finish.
 3. On **Files**, click **Search** to list everything found. Click a dot on the map or a row to preview a photo.
 4. On **Export**, **Browse...** to an empty output folder, keep the pattern `{yyyy}\{mm}` and **Images**, and click **Preview** to see where every photo will go.
@@ -142,11 +144,11 @@ Each photo or video gets one best date: the earliest plausible date from its EXI
 | What | Where |
 |---|---|
 | Your databases | Wherever you choose; one database can hold several folders |
-| Settings | `%APPDATA%\MetaFileIndexer\settings.json` |
-| GeoNames downloads, the place index, the map's browser cache | `%LOCALAPPDATA%\MetaFileIndexer.Data` |
-| The app itself | `%LOCALAPPDATA%\MetaFileIndexer` (the installer's default) |
+| Settings | `%APPDATA%\ImageManager\settings.json` |
+| GeoNames downloads, the place index, the map's browser cache | `%LOCALAPPDATA%\ImageManager.Data` |
+| The app itself | `%LOCALAPPDATA%\ImageManager` (the installer's default) |
 
-Uninstalling removes only the app, so the downloads and the index are still there if you install it again. Versions before 0.1.6 kept the data in the app's folder; the first start of a newer version moves it.
+Uninstalling removes only the app, so the downloads and the index are still there if you install it again. Meta File Indexer, the name before 2.0, kept the data in `%LOCALAPPDATA%\MetaFileIndexer.Data` (and before 0.1.6 in its app folder), and its settings in `%APPDATA%\MetaFileIndexer`; the first start of Image Manager moves the data over and reads those settings.
 
 ## The database
 
@@ -170,13 +172,13 @@ FROM file_view WHERE place IS NOT NULL GROUP BY country, place, year ORDER BY ph
 ## Building
 
 ```powershell
-dotnet build MetaFileIndexer.slnx
-dotnet test MetaFileIndexer.Tests
+dotnet build ImageManager.slnx
+dotnet test ImageManager.Tests
 ```
 
-Every push to `main` builds a new release: `.github/workflows/release.yml` runs the tests, then `MetaFileIndexer.Wpf/BuildRelease.ps1`, which publishes the app, packs it with [Velopack](https://velopack.io) and uploads it as a GitHub release. Major.Minor is set in `Directory.Build.props` and the patch counts up from the last release; a `PreReleaseLabel` there (such as `beta`) makes the releases GitHub pre-releases. `.\MetaFileIndexer.Wpf\BuildRelease.ps1 -LocalOnly` builds an installer without uploading. The icon is drawn in code: `dotnet run tools/make-icon.cs -- MetaFileIndexer.Wpf/Assets`.
+Every push to `main` builds a new release: `.github/workflows/release.yml` runs the tests, then `ImageManager.Wpf/BuildRelease.ps1`, which publishes the app, packs it with [Velopack](https://velopack.io) and uploads it as a GitHub release. Major.Minor is set in `Directory.Build.props` and the patch counts up from the last release; a `PreReleaseLabel` there (such as `beta`) makes the releases GitHub pre-releases. `.\ImageManager.Wpf\BuildRelease.ps1 -LocalOnly` builds an installer without uploading. The icon is drawn in code: `dotnet run tools/make-icon.cs -- ImageManager.Wpf/Assets`.
 
-Projects: `MetaFileIndexer.Core` (scanning, database, geo index, operations; no UI), `MetaFileIndexer.Wpf` (the app), `MetaFileIndexer.Tests` (xUnit, on generated files and synthetic GeoNames data). `Scanner.RunAsync` is a plain API, so a future watcher or service can keep a database up to date by calling it.
+Projects: `ImageManager.Core` (scanning, database, geo index, operations; no UI), `ImageManager.Wpf` (the app), `ImageManager.Tests` (xUnit, on generated files and synthetic GeoNames data). `Scanner.RunAsync` is a plain API, so a future watcher or service can keep a database up to date by calling it.
 
 ## License & Authorship
 
@@ -187,7 +189,7 @@ This project is distributed under the terms of the [MIT License](LICENSE).
 <!-- notices:start -->
 ### Independent development
 
-Meta File Indexer is an independent, personal project developed by Per Hejndorf. It is not affiliated with, endorsed by or sponsored by Microsoft, GeoNames or any other rights holder. Product names and logos are trademarks of their respective owners and are used only to identify the services and tools the project works with.
+Image Manager is an independent, personal project developed by Per Hejndorf. It is not affiliated with, endorsed by or sponsored by Microsoft, GeoNames or any other rights holder. Product names and logos are trademarks of their respective owners and are used only to identify the services and tools the project works with.
 
 ### Third-party notices and asset provenance
 

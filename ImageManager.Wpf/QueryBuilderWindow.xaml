@@ -1,0 +1,121 @@
+<Window x:Class="ImageManager.Wpf.QueryBuilderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ImageManager.Wpf"
+        FontSize="13"
+        Title="Build a condition"
+        Icon="Assets/ImageManager.ico"
+        Width="1080" Height="680" MinWidth="760" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <!-- Builds the Files tab's SQL filter: tick columns on the left, each gets a condition on the right -->
+    <DockPanel Margin="18,16,18,16">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+            The SQL filter is only the condition: the part after WHERE in
+            <Run FontFamily="Cascadia Mono, Consolas">SELECT … FROM file_view WHERE …</Run>.
+            It chooses which files are listed; the list's columns stay as they are. Tick the columns to filter by, then say how each must compare.
+        </TextBlock>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="Test" MinWidth="96" Click="OnTest" ToolTip="Count the files that match, without listing them" />
+                <Button Content="Use and search" MinWidth="130" Margin="8,0,0,0" Style="{StaticResource AccentButtonStyle}" IsDefault="True" Click="OnOk" />
+                <Button Content="Cancel" MinWidth="96" Margin="8,0,0,0" IsCancel="True" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="The condition" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <TextBox x:Name="SqlBox" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap" AcceptsReturn="False" MinHeight="52" MaxHeight="110"
+                         VerticalScrollBarVisibility="Auto" IsReadOnly="True" />
+                <TextBlock x:Name="ResultText" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="330" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- The columns of file_view, by group -->
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Columns" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="ColumnList" Margin="8,4,8,8">
+                            <ItemsControl.Resources>
+                                <DataTemplate DataType="{x:Type local:ColumnGroupItem}">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,10,0,2" />
+                                </DataTemplate>
+                                <DataTemplate DataType="{x:Type local:ColumnItem}">
+                                    <CheckBox IsChecked="{Binding IsChecked}" Margin="0,1" ToolTip="{Binding Column.Description}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Column.Name}" FontFamily="Cascadia Mono, Consolas" />
+                                            <TextBlock Text="{Binding TypeName}" Margin="8,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.Resources>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </DockPanel>
+
+            <!-- One row per condition -->
+            <DockPanel Grid.Column="2">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="Conditions" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" />
+                    <RadioButton x:Name="AllBox" Content="All must hold (AND)" IsChecked="True" Margin="0,0,12,0" Checked="OnCombineChanged" />
+                    <RadioButton x:Name="AnyBox" Content="Any may hold (OR)" Checked="OnCombineChanged" />
+                </StackPanel>
+                <Border DockPanel.Dock="Top" x:Name="ExtraPanel" Visibility="Collapsed" Margin="0,0,0,8" Padding="8,6"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Remove" Margin="8,0,0,0" Click="OnRemoveExtra" VerticalAlignment="Top" />
+                        <StackPanel>
+                            <TextBlock Text="The condition already in the SQL box, kept as it is:" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBox x:Name="ExtraBox" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap" Margin="0,4,0,0" TextChanged="OnExtraChanged" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Grid>
+                    <TextBlock x:Name="EmptyHint" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="4,8"
+                               Text="Tick a column on the left to add a condition for it. Hover over a column to see what it holds." />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="ClauseList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:ClauseItem}">
+                                    <Border Margin="0,0,0,6" Padding="8,6" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="140" />
+                                                <ColumnDefinition Width="140" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="{Binding Column.Name}" FontFamily="Cascadia Mono, Consolas" VerticalAlignment="Center"
+                                                       ToolTip="{Binding Column.Description}" />
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Operators}" SelectedItem="{Binding Operator}" Margin="0,0,8,0" />
+                                            <ComboBox Grid.Column="2" IsEditable="True" IsTextSearchEnabled="False" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                      ItemsSource="{Binding Suggestions}" IsEnabled="{Binding NeedsValue}" DropDownOpened="OnValuesOpened"
+                                                      ToolTip="{Binding ValueHint}" />
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0,0,0">
+                                                <Button Content="+" MinWidth="32" Click="OnDuplicate" ToolTip="Another condition on this column" />
+                                                <Button Content="Remove" Margin="4,0,0,0" Click="OnRemove" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Column.Description}" TextWrapping="Wrap"
+                                                       Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

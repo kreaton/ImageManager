@@ -25,14 +25,14 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Test
-        run: dotnet test MetaFileIndexer.Tests
+        run: dotnet test ImageManager.Tests
 
-      # Keep this version in step with the Velopack package in MetaFileIndexer.Wpf.csproj.
+      # Keep this version in step with the Velopack package in ImageManager.Wpf.csproj.
       - name: Install vpk
         run: dotnet tool install -g vpk --version 1.3.39-g8d2844f
 
       - name: Build, pack and publish
         shell: pwsh
-        run: ./MetaFileIndexer.Wpf/BuildRelease.ps1
+        run: ./ImageManager.Wpf/BuildRelease.ps1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

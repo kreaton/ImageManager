@@ -3,7 +3,7 @@
 #:property PublishAot=false
 #:property PublishTrimmed=false
 
-// Renders the Meta File Indexer icon with WPF and writes a multi-size .ico plus a preview PNG.
+// Renders the Image Manager icon with WPF and writes a multi-size .ico plus a preview PNG.
 //   dotnet run tools/make-icon.cs -- <output folder>
 // The design is drawn on a 256 x 256 canvas and scaled; the smallest sizes drop the fine details.
 
@@ -23,8 +23,8 @@ var thread = new Thread(() =>
 {
     int[] sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
     var pngs = sizes.Select(s => (Size: s, Png: Render(s))).ToList();
-    WriteIco(System.IO.Path.Combine(outDir, "MetaFileIndexer.ico"), pngs);
-    File.WriteAllBytes(System.IO.Path.Combine(outDir, "MetaFileIndexer-256.png"), pngs[^1].Png);
+    WriteIco(System.IO.Path.Combine(outDir, "ImageManager.ico"), pngs);
+    File.WriteAllBytes(System.IO.Path.Combine(outDir, "ImageManager-256.png"), pngs[^1].Png);
     File.WriteAllBytes(System.IO.Path.Combine(outDir, "preview.png"), RenderPreview(sizes));
 });
 thread.SetApartmentState(ApartmentState.STA);

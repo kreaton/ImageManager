@@ -4,9 +4,9 @@ version: 2
 updates:
   - package-ecosystem: "nuget"
     directories:
-      - "/MetaFileIndexer.Core"
-      - "/MetaFileIndexer.Tests"
-      - "/MetaFileIndexer.Wpf"
+      - "/ImageManager.Core"
+      - "/ImageManager.Tests"
+      - "/ImageManager.Wpf"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5

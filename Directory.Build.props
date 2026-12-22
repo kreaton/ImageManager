@@ -6,7 +6,8 @@
     The SDK appends the git commit to InformationalVersion, and the build time is stamped below.
   -->
   <PropertyGroup>
-    <MajorMinor>1.0</MajorMinor>
+    <MajorMinor>2.0</MajorMinor>
+    <!-- 2.0: renamed from Meta File Indexer. Its releases (up to 1.0.1) were packed under that name. -->
     <!-- Empty for production releases; "beta" made 0.x versions GitHub pre-releases. -->
     <PreReleaseLabel></PreReleaseLabel>
     <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
