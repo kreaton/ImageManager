@@ -6,17 +6,29 @@
 ![.NET 10](https://img.shields.io/badge/.NET-10-lightgrey)
 ![WPF](https://img.shields.io/badge/UI-WPF-lightgrey)
 
+⭐ If Image Manager earns a place on your machine, [star it on GitHub](https://github.com/kreaton/ImageManager) — it's free, made by one developer, and stars are how other people find it. I'd also be grateful if you <a href="https://www.buymeacoffee.com/phejndorf"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black" alt="buy me a coffee ☕" align="top"></a> to show your appreciation.
+
+⬇️ **[Download the installer](https://github.com/kreaton/ImageManager/releases/latest/download/ImageManager-win-Setup.exe)** · [How to install](#install)
+
 <img src="ImageManager.Wpf/Assets/ImageManager-256.png" alt="Image Manager icon" width="96" align="right" />
 
 **Index a folder tree into a SQLite database of files, metadata and places, then find photos on a map, sort them into folders by date, camera or place, find duplicates, and fix dates and extensions.**
 
 Image Manager replaces File Database and ImageArchiver, which are retired, and takes the place lookup and map from GeoLookup. It scans a folder and records every file with the metadata it can read from photos, video, music, PDFs, Office documents and programs. It also records the best date for each photo or video, and where it was taken, as a GeoNames place found from its GPS position. Everything else works from that database, so it is fast even on a slow or large drive.
 
+![Image Manager: a list of photos beside a map of where they were taken and a preview](images/screenshot.png)
+
+<sub>The screenshot uses made-up data.</sub>
+
 ## Install
 
-**[Download the installer](https://github.com/kreaton/ImageManager/releases)**: open the newest release and run `ImageManager-win-Setup.exe`. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
+**[Download the installer](https://github.com/kreaton/ImageManager/releases/latest/download/ImageManager-win-Setup.exe)** and run it. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
 
-The installer isn't code-signed, so Windows may warn you about it. To continue, choose **More info → Run anyway**. The app updates itself in the background; the ⓘ button on the top bar has **Check for updates**. To upgrade by hand, run a newer `ImageManager-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
+The installer isn't code-signed and not many people have downloaded it yet, so expect warnings along the way.
+
+The [illustrated install guide](https://kreaton.github.io/WindowsApps/#install) shows each step, and also covers [other blockers](https://kreaton.github.io/WindowsApps/#blocked) such as Smart App Control, antivirus and work PCs.
+
+To upgrade by hand, run a newer `ImageManager-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
 
 **Coming from Meta File Indexer?** That is what Image Manager was called up to version 1.0.1. It doesn't update itself into Image Manager, because the installer's name changed: install Image Manager once, then uninstall Meta File Indexer in **Settings → Apps**. The first time Image Manager starts it takes over Meta File Indexer's settings, its database (`Documents\MetaFileIndexer.db` stays where it is and is opened as before), and its downloaded GeoNames files, place index and map cache. Old links to `github.com/kreaton/MetaFileIndexer` lead here.
 
