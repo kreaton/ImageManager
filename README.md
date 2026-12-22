@@ -28,6 +28,8 @@ The installer isn't code-signed and not many people have downloaded it yet, so e
 
 The [illustrated install guide](https://kreaton.github.io/WindowsApps/#install) shows each step, and also covers [other blockers](https://kreaton.github.io/WindowsApps/#blocked) such as Smart App Control, antivirus and work PCs.
 
+**You only need to install it once: the app updates itself.** It checks for a newer version each time it starts, downloads it in the background and installs it when you close the app.
+
 To upgrade by hand, run a newer `ImageManager-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
 
 **Coming from Meta File Indexer?** That is what Image Manager was called up to version 1.0.1. It doesn't update itself into Image Manager, because the installer's name changed: install Image Manager once, then uninstall Meta File Indexer in **Settings → Apps**. The first time Image Manager starts it takes over Meta File Indexer's settings, its database (`Documents\MetaFileIndexer.db` stays where it is and is opened as before), and its downloaded GeoNames files, place index and map cache. Old links to `github.com/kreaton/MetaFileIndexer` lead here.
