@@ -1,0 +1,94 @@
+<UserControl x:Class="ImageManager.Wpf.Panes.ExportPane"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:ImageManager.Core;assembly=ImageManager.Core">
+    <DockPanel Margin="0,10,0,0">
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,10" TextWrapping="Wrap"
+                   Text="Writes every image (or every file of the kinds chosen) in the database to an output folder, sorted into folders and named by patterns. The database knows where the copies went when the output folder is one of its scanned folders." />
+        <Grid DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="Output folder" VerticalAlignment="Center" Margin="0,0,12,8" />
+            <TextBox x:Name="OutputBox" Grid.Column="1" Margin="0,0,8,8" TextChanged="OnChanged" />
+            <Button Grid.Column="2" Content="Browse..." MinWidth="96" Margin="0,0,0,8" Click="OnBrowse" />
+
+            <TextBlock Grid.Row="1" Text="Folders" VerticalAlignment="Center" Margin="0,0,12,8" />
+            <ComboBox x:Name="FoldersBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8" IsEditable="True"
+                      FontFamily="Cascadia Mono, Consolas" TextBoxBase.TextChanged="OnChanged" SelectionChanged="OnChanged"
+                      ToolTip="The folders below the output folder, with \ between them. Pick an example or write your own">
+                <ComboBoxItem Content="{}{yyyy}\{mm}" />
+                <ComboBoxItem Content="{}{yyyy}\{mm}\{dd}" />
+                <ComboBoxItem Content="{}{yyyy}\{yyyymmdd}" />
+                <ComboBoxItem Content="{}{kind}\{yyyy}\{mm}\{location}" />
+                <ComboBoxItem Content="{}{camera}\{contents}\{yyyy}\{mm}" />
+                <ComboBoxItem Content="{}{country}\{region}\{place}\{yyyy}" />
+                <ComboBoxItem Content="{}{yyyy}\{mm} {location}" />
+            </ComboBox>
+            <TextBlock Grid.Row="2" Text="File names" VerticalAlignment="Center" Margin="0,0,12,8" />
+            <ComboBox x:Name="NamesBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8" IsEditable="True"
+                      FontFamily="Cascadia Mono, Consolas" TextBoxBase.TextChanged="OnChanged" SelectionChanged="OnChanged"
+                      ToolTip="What the files are called; the extension is kept. {name} alone, or nothing, keeps the names as they are">
+                <ComboBoxItem Content="{}{name}" />
+                <ComboBoxItem Content="{}{date:yyyy-MM-dd HH.mm.ss}" />
+                <ComboBoxItem Content="{}{date:yyyy-MM-dd} [{place} ]- {name}" />
+                <ComboBoxItem Content="[{location} - ]{name}" />
+                <ComboBoxItem Content="{}{folder} - {name}" />
+            </ComboBox>
+            <TextBlock x:Name="PatternHelp" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+            <TextBlock Grid.Row="4" Text="Dates from" VerticalAlignment="Center" Margin="0,0,12,8" />
+            <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,8">
+                <RadioButton x:Name="FileDate" Content="the file date (modified)" GroupName="ExportDate" Margin="0,0,16,0" Checked="OnChanged"
+                             ToolTip="Explorer's Date modified of each file" />
+                <RadioButton x:Name="BestDate" Content="the best date (taken)" GroupName="ExportDate" Checked="OnChanged"
+                             ToolTip="When a photo or video was taken, from its metadata; otherwise the earliest file date" />
+            </StackPanel>
+        </Grid>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="Files" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <ComboBox x:Name="FilesBox" SelectedValuePath="Tag" MinWidth="160" Margin="0,0,16,0" SelectionChanged="OnChanged">
+                <ComboBoxItem Content="Images" Tag="{x:Static core:ExportFiles.Images}" />
+                <ComboBoxItem Content="Videos" Tag="{x:Static core:ExportFiles.Videos}" />
+                <ComboBoxItem Content="Images and videos" Tag="{x:Static core:ExportFiles.ImagesAndVideos}" />
+                <ComboBoxItem Content="Files matching the Files filters" Tag="{x:Static core:ExportFiles.Matching}" />
+                <ComboBoxItem Content="All files" Tag="{x:Static core:ExportFiles.All}" />
+            </ComboBox>
+            <CheckBox x:Name="SkipCloudBox" Content="leave out online-only cloud files" Margin="0,0,16,0" VerticalAlignment="Center"
+                      Checked="OnChanged" Unchecked="OnChanged"
+                      ToolTip="Copying an iCloud/OneDrive placeholder makes the provider download it" />
+        </WrapPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <CheckBox x:Name="MoveBox" Content="Move instead of copy" Margin="0,0,16,0" Checked="OnChanged" Unchecked="OnChanged" />
+            <CheckBox x:Name="SkipExistingBox" Content="Skip files exported before" Margin="0,0,16,0" ToolTipService.ShowDuration="60000"
+                      Checked="OnChanged" Unchecked="OnChanged"
+                      ToolTip="Leaves out a file when the output folder already has one with the same name and size&#10;where it would go, so you can repeat an export and copy only what is new.&#10;&#10;Unticked: the file is exported again, as name_1, name_2 and so on." />
+            <CheckBox x:Name="SkipDuplicatesBox" Content="Skip duplicates among the files" Margin="0,0,16,0" ToolTipService.ShowDuration="60000"
+                      Checked="OnChanged" Unchecked="OnChanged"
+                      ToolTip="When several of the files to export have identical contents, only the first is exported,&#10;even if their names or folders differ. With Move, the others stay where they are.&#10;Files of the same size are read to compare them, so Preview can take a while.&#10;Online-only cloud files are not read.&#10;&#10;Unticked: every copy is exported; a name that is taken gets _1, _2 and so on." />
+            <CheckBox x:Name="SetDatesBox" Content="Give copies their best date as created and modified date" Margin="0,0,16,0"
+                      ToolTip="The files' contents are never changed" />
+        </WrapPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,8">
+            <Button Content="Preview" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Click="OnPreview" ToolTip="List where every file would go, without writing anything" />
+            <Button x:Name="ExportButton" Content="Export" MinWidth="110" Margin="8,0,0,0" Click="OnExport" />
+            <TextBlock x:Name="StatusText" Style="{StaticResource Hint}" Margin="16,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+        <DataGrid x:Name="PlanGrid" MouseDoubleClick="OnRowDoubleClick">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="File" Binding="{Binding File.Path}" Width="*" />
+                <DataGridTextColumn Header="Becomes" Binding="{Binding Target}" Width="*" />
+                <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="150" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

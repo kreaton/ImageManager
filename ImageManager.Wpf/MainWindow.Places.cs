@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using ImageManager.Core;
+using ImageManager.Wpf.Ui;
 using ImageManager.Core.Geo;
 using Microsoft.Win32;
 
@@ -166,7 +167,7 @@ public partial class MainWindow
     private void OnGeoOpenFolder(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(_geoData.DataFolder);
-        ShowInExplorer(_geoData.DataFolder);
+        Shell.ShowInExplorer(_geoData.DataFolder);
     }
 
     private void OnLocateMissing(object sender, RoutedEventArgs e) => _ = Locate(all: false);

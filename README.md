@@ -279,7 +279,7 @@ dotnet test ImageManager.Tests
 
 Every push to `main` builds a new release: `.github/workflows/release.yml` runs the tests, then `ImageManager.Wpf/BuildRelease.ps1`, which publishes the app, packs it with [Velopack](https://velopack.io) and uploads it as a GitHub release. Major.Minor is set in `Directory.Build.props` and the patch counts up from the last release; a `PreReleaseLabel` there (such as `beta`) makes the releases GitHub pre-releases. `.\ImageManager.Wpf\BuildRelease.ps1 -LocalOnly` builds an installer without uploading. The icon is drawn in code: `dotnet run tools/make-icon.cs -- ImageManager.Wpf/Assets`.
 
-Projects: `ImageManager.Core` (scanning, database, geo index, operations; no UI), `ImageManager.Wpf` (the app), `ImageManager.Tests` (xUnit, on generated files and synthetic GeoNames data). `Scanner.RunAsync` is a plain API, so a future watcher or service can keep a database up to date by calling it.
+Projects: `ImageManager.Core` (scanning, database, geo index, operations; no UI), `ImageManager.Wpf` (the app; panes are being moved out of the main window into `Panes`), `ImageManager.Tests` (xUnit, on generated files and synthetic GeoNames data). `Scanner.RunAsync` is a plain API, so a future watcher or service can keep a database up to date by calling it.
 
 ## License & Authorship
 

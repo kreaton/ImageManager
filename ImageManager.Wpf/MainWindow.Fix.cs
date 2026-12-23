@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using ImageManager.Core;
+using ImageManager.Wpf.Ui;
 
 namespace ImageManager.Wpf;
 
@@ -43,7 +44,7 @@ public partial class MainWindow
             ApplyFixButton.Content = "Delete selected";
             path = "";
         }
-        AddFileColumns(FixGrid);
+        FileGrid.AddColumns(FixGrid);
         if (path.Length > 0)
             foreach (var column in FixGrid.Columns.OfType<DataGridBoundColumn>().Skip(1))
                 if (column.Binding is Binding binding)

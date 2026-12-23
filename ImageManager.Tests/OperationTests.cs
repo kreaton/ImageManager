@@ -9,6 +9,20 @@ public sealed class OperationTests : IDisposable
     public void Dispose() => _test.Dispose();
 
     [Fact]
+    public async Task Choosing_every_file_of_a_group_leaves_no_copy()
+    {
+        foreach (var name in new[] { "a1", "a2", "b1", "b2" })
+            _test.Write(name + ".txt", name[0] == 'a' ? "one" : "three");
+        await _test.Scan();
+        var files = Duplicates.Find(_test.Database, DuplicateKeys.Size).SelectMany(g => g.Files).ToList();
+        Assert.Equal(4, files.Count);
+
+        Assert.False(Duplicates.LeavesNoCopy(files, files.Where(f => !f.Keep)));
+        Assert.True(Duplicates.LeavesNoCopy(files, files.Where(f => !f.Keep || f.Group == 2)));
+        Assert.False(Duplicates.LeavesNoCopy(files, []));
+    }
+
+    [Fact]
     public async Task Duplicates_by_size_are_narrowed_by_hashing_only_the_candidates()
     {
         _test.Write("a.txt", "same content");

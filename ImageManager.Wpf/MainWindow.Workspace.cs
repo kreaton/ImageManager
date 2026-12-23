@@ -1,0 +1,35 @@
+using System.Windows;
+using ImageManager.Core;
+
+namespace ImageManager.Wpf;
+
+/// <summary>What the window offers the panes that are controls of their own.</summary>
+public partial class MainWindow : IWorkspace
+{
+    Settings IWorkspace.Settings => _settings;
+    string IWorkspace.Database => _loadedDatabase;
+    bool IWorkspace.HasDatabase => HasDatabase;
+    bool IWorkspace.IsBusy => _busy is not null;
+    FileFilter IWorkspace.Filter => CurrentFilter();
+    bool IWorkspace.ReadCloudFiles => CloudBox.IsChecked == true;
+    int IWorkspace.Parallelism => Parallelism;
+
+    bool IWorkspace.Confirm(string text, MessageBoxImage image) => Confirm(text, image);
+    Task<bool> IWorkspace.RunBusy(string starting, Func<CancellationToken, Task> work) => RunBusy(starting, work);
+    IProgress<OperationProgress> IWorkspace.FileProgress(string verb) => FileProgress(verb);
+    void IWorkspace.LogResult(string heading, OperationResult result, string verb) => LogResult(heading, result, verb);
+    void IWorkspace.Status(string text) => Status(text);
+    Task IWorkspace.DeleteFiles(IReadOnlyList<FileRow> files) => DeleteRows(files);
+    Task IWorkspace.TransferFiles(IReadOnlyList<FileRow> files, PlanMode mode) => TransferRows(files, mode);
+    void IWorkspace.ExportCsv(IEnumerable<FileRow> files, string name) => ExportCsv(files, name);
+
+    void IWorkspace.DatabaseChanged(bool filesMoved)
+    {
+        if (filesMoved)
+        {
+            FilesGrid.Items.Refresh();
+            DuplicatesPane.RefreshRows();
+        }
+        DatabaseChanged();
+    }
+}

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using ImageManager.Core;
+using ImageManager.Wpf.Ui;
 
 namespace ImageManager.Wpf;
 
@@ -12,7 +13,7 @@ public partial class MainWindow
 
     private void InitFiles()
     {
-        AddFileColumns(FilesGrid, withQuality: true);
+        FileGrid.AddColumns(FilesGrid, withQuality: true);
         FilterKind.Items.Add("");
         foreach (var kind in new[] { FileKinds.Image, FileKinds.Video, FileKinds.Audio, FileKinds.Document, FileKinds.Executable,
                      FileKinds.Archive, FileKinds.Code, FileKinds.Text, FileKinds.Other })
@@ -134,7 +135,7 @@ public partial class MainWindow
     private void OnOpenFile(object sender, RoutedEventArgs e)
     {
         if (FilesGrid.SelectedItem is FileRow row)
-            OpenFile(row.Path);
+            Shell.Open(row.Path);
     }
 
     /// <summary>The selected rows' full paths, in the order shown.</summary>
@@ -251,7 +252,7 @@ public partial class MainWindow
         {
             LogResult(mode.ToString(), result!, verb);
             FilesGrid.Items.Refresh();
-            DuplicatesGrid.Items.Refresh();
+            DuplicatesPane.RefreshRows();
             ShowFilesOnMap(fit: false);
             DatabaseChanged();
         }

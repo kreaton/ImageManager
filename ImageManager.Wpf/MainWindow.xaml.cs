@@ -9,13 +9,15 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Navigation;
 using ImageManager.Core;
+using ImageManager.Wpf.Ui;
 using Microsoft.Win32;
 
 namespace ImageManager.Wpf;
 
 /// <summary>
 /// The window: a tab per job with the name of the database beside the tab headers, and one progress line at the bottom that every long
-/// operation reports to. Each tab's code is in its own MainWindow.*.cs file.
+/// operation reports to. A pane is a control in Panes that sees the window as an
+/// <see cref="IWorkspace"/>, or, not moved there yet, a MainWindow.*.cs file.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -43,9 +45,9 @@ public partial class MainWindow : Window
 
         InitScan();
         InitFiles();
-        InitDuplicates();
+        DuplicatesPane.Attach(this);
         InitFix();
-        InitExport();
+        Export.Attach(this);
         InitPlaces();
         InitSql();
         InitFilesPanel();
@@ -235,15 +237,10 @@ public partial class MainWindow : Window
         FilesStatus.Text = "";
         ShowFilesOnMap(fit: false);
         ShowPreview(null);
-        DuplicatesGrid.ItemsSource = null;
-        DuplicateGroups.ItemsSource = _duplicateGroups = [];
-        DuplicatesStatus.Text = "";
+        DuplicatesPane.Clear();
         FixGrid.ItemsSource = null;
         FixStatus.Text = "";
-        _exportPlan = [];
-        _exportPlanFor = null;
-        ExportGrid.ItemsSource = null;
-        ExportStatus.Text = "";
+        Export.Clear();
         SqlGrid.ItemsSource = null;
         foreach (var list in new ItemsControl[] { OverviewList, KindsGrid, ExtensionsGrid, ContentsGrid, ExtensionContentsGrid, YearsGrid,
                      MonthsGrid, DateSourcesGrid, PlacesGrid, CamerasGrid, LargestFilesGrid, FoldersGrid, ProblemsGrid, ErrorsGrid })
@@ -255,7 +252,7 @@ public partial class MainWindow : Window
     /// <summary>Call after anything changed the database: views reload when next shown.</summary>
     private void DatabaseChanged()
     {
-        _exportPlanFor = null;
+        Export.ForgetPlan();
         LoadRoots();
         ShowDatabaseState();
         LoadFilterValues();
@@ -278,9 +275,9 @@ public partial class MainWindow : Window
         if (Tabs.SelectedItem is TabItem { Header: "Statistics" })
             LoadStatisticsTab();
         if (Tabs.SelectedItem is TabItem { Header: "Duplicates" })
-            RefreshDuplicates();
+            DuplicatesPane.RefreshIfChanged();
         if (Tabs.SelectedItem is TabItem { Header: "Export" })
-            ShowExportChanged();
+            Export.ShowIfChanged();
         if (Tabs.SelectedItem is TabItem { Header: "Places" })
             UpdateGeoStatus();
         if (Tabs.SelectedItem is TabItem { Header: "Files" })
@@ -381,7 +378,7 @@ public partial class MainWindow : Window
             return;
         }
         SaveScanSettings();
-        SaveExportSettings();
+        Export.KeepSettings();
         SaveFilesPanel();
         _closingPanelWindow = true; // the panel's window closes with this one, and opens again next time
         _settings.Save();
@@ -424,59 +421,6 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- file lists
 
-    /// <summary>The columns every list of files shows, after any of its own.</summary>
-    private static void AddFileColumns(DataGrid grid, bool withFolder = true, bool withQuality = false)
-    {
-        var bytes = (IValueConverter)Application.Current.Resources["Bytes"];
-        var right = (Style)Application.Current.Resources["RightCell"];
-        void Text(object header, string path, double width = double.NaN, IValueConverter? converter = null, string? sort = null,
-            Style? style = null, string? format = null)
-        {
-            var column = new DataGridTextColumn
-            {
-                Header = header,
-                Binding = new Binding(path) { Converter = converter, StringFormat = format },
-                SortMemberPath = sort ?? path,
-                ElementStyle = style,
-            };
-            if (!double.IsNaN(width))
-                column.Width = width;
-            grid.Columns.Add(column);
-        }
-        Text("Name", nameof(FileRow.Name), 230);
-        Text("Size", nameof(FileRow.Size), 90, bytes, style: right);
-        Text("Best date", nameof(FileRow.BestDate), 140);
-        Text("File date", nameof(FileRow.DateDiffers), 80);
-        Text("Kind", nameof(FileRow.Kind), 70);
-        Text("Contents", nameof(FileRow.ContentType), 75);
-        Text("Camera", nameof(FileRow.Camera), 140);
-        Text("Pixels", nameof(FileRow.Dimensions), 95, sort: nameof(FileRow.Width));
-        Text("Location", nameof(FileRow.Location), 220);
-        Text("Problem", nameof(FileRow.Problem), 140);
-        if (withQuality)
-        {
-            static TextBlock Header(string text, string tip) => new() { Text = text, ToolTip = tip };
-            var why = new Style(typeof(TextBlock));
-            why.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(nameof(FileRow.QualityError))));
-            Text(Header("Quality", "The image quality check, made while scanning with \"Image quality\" on: blurry, soft, dark, bright, " +
-                     "low contrast, blank (nearly one flat tone) or damaged (decoder warnings), \"good\" when none, \"not read\" when the " +
-                     "photo couldn't be decoded (hover for why). The limits are strict on purpose and measured on a copy shrunk to " +
-                     $"{ImageQuality.MaxSide} px: fog, night shots and soft backgrounds can be flagged without being faulty."),
-                nameof(FileRow.Quality), 120, style: why);
-            Text(Header("Sharpness", $"Edge strength (variance of the Laplacian): under {QualityReport.BlurryBelow:0} blurry, " +
-                     $"{QualityReport.BlurryBelow:0} to {QualityReport.SoftBelow:0} slightly soft, above {QualityReport.SoftBelow:0} sharp"),
-                nameof(FileRow.Sharpness), 85, style: right, format: "N0");
-            Text(Header("Brightness", $"Mean gray level, 0 to 255: {QualityReport.DarkBelow:0} to {QualityReport.BrightAbove:0} is normal, " +
-                     $"under {QualityReport.DarkBelow:0} very dark, over {QualityReport.BrightAbove:0} very bright"),
-                nameof(FileRow.Brightness), 85, style: right, format: "0");
-            Text(Header("Contrast", $"Spread of the tones (standard deviation): under {QualityReport.LowContrastBelow:0} low contrast " +
-                     $"(flat, hazy), under {QualityReport.BlankContrastBelow:0} almost one flat tone"),
-                nameof(FileRow.Contrast), 75, style: right, format: "0");
-        }
-        if (withFolder)
-            Text("Folder", nameof(FileRow.Directory), 400);
-    }
-
     /// <summary>The selected rows of a grid, or all of them when none is selected.</summary>
     private static List<FileRow> SelectedOrAll(DataGrid grid)
     {
@@ -491,14 +435,13 @@ public partial class MainWindow : Window
         FileRow row => row,
         DateFix fix => fix.File,
         ExtensionFix fix => fix.File,
-        PlanWindow.PreviewRow preview => preview.File,
         _ => null,
     };
 
     private void OnGridDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (sender is DataGrid grid && RowOf(grid.SelectedItem) is { } row)
-            OpenFile(row.Path);
+            Shell.Open(row.Path);
     }
 
     /// <summary>Del deletes and Enter opens. On the preview event, since the grid takes both keys for itself on KeyDown.</summary>
@@ -510,54 +453,20 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             var rows = grid.SelectedItems.OfType<FileRow>().ToList();
-            if (grid == DuplicatesGrid)
-                DeleteSelectedDuplicates(); // warns when no copy would be left
-            else if (rows.Count > 0)
+            if (rows.Count > 0)
                 _ = DeleteRows(rows);
         }
         else if (e.Key == Key.Enter && RowOf(grid.SelectedItem) is { } row)
         {
             e.Handled = true;
-            OpenFile(row.Path);
+            Shell.Open(row.Path);
         }
     }
-
-    /// <summary>The grid of the tab in front, for the buttons several tabs share.</summary>
-    private DataGrid? CurrentGrid => (Tabs.SelectedItem as TabItem)?.Header switch
-    {
-        "Files" => FilesGrid,
-        "Duplicates" => DuplicatesGrid,
-        "Fix" => FixGrid,
-        "Export" => ExportGrid,
-        _ => null,
-    };
 
     private void OnShowFile(object sender, RoutedEventArgs e)
     {
-        if (CurrentGrid is { } grid && RowOf(grid.SelectedItem) is { } row)
-            ShowInExplorer(row.Path);
-    }
-
-    private static void OpenFile(string path)
-    {
-        if (!File.Exists(path))
-            return;
-        try
-        {
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-        }
-        catch (Win32Exception)
-        {
-            ShowInExplorer(path);
-        }
-    }
-
-    private static void ShowInExplorer(string path)
-    {
-        if (File.Exists(path))
-            Process.Start("explorer.exe", $"/select,\"{path}\"");
-        else if (Directory.Exists(path))
-            Process.Start("explorer.exe", $"\"{path}\"");
+        if (FilesGrid.SelectedItem is FileRow row)
+            Shell.ShowInExplorer(row.Path);
     }
 
     /// <summary>Saves rows as CSV in the region's format (Excel opens it as it is), with a header row.</summary>
@@ -626,10 +535,9 @@ public partial class MainWindow : Window
     private void RemoveFromLists(IReadOnlyList<FileRow> gone)
     {
         var ids = gone.Select(r => r.Id).ToHashSet();
-        foreach (var grid in new[] { FilesGrid, DuplicatesGrid })
-            if (grid.ItemsSource is List<FileRow> list && list.RemoveAll(r => ids.Contains(r.Id)) > 0)
-                grid.Items.Refresh();
-        RemoveFromDuplicateGroups(ids);
+        if (FilesGrid.ItemsSource is List<FileRow> list && list.RemoveAll(r => ids.Contains(r.Id)) > 0)
+            FilesGrid.Items.Refresh();
+        DuplicatesPane.RemoveFiles(ids);
         ShowFilesOnMap(fit: false);
         if (FixGrid.ItemsSource is System.Collections.IList fixes)
         {

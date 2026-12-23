@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using ImageManager.Core;
+using ImageManager.Wpf.Ui;
 
 namespace ImageManager.Wpf;
 
@@ -175,7 +176,7 @@ public partial class MainWindow
             _ => null,
         };
         if (path is not null)
-            ShowInExplorer(path);
+            Shell.ShowInExplorer(path);
     }
 
     /// <summary>Lists the files of a country, region or place on the Files tab.</summary>

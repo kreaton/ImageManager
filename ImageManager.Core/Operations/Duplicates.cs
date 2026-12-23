@@ -193,6 +193,13 @@ public static class Duplicates
         return Convert.ToInt64(command.ExecuteScalar());
     }
 
+    /// <summary>Whether removing the chosen files would leave some group in the list without any file.</summary>
+    public static bool LeavesNoCopy(IEnumerable<FileRow> listed, IEnumerable<FileRow> chosen)
+    {
+        var ids = chosen.Select(f => f.Id).ToHashSet();
+        return listed.GroupBy(f => f.Group).Any(g => g.All(f => ids.Contains(f.Id)));
+    }
+
     /// <summary>
     /// The copy to keep first: one in a file format that fits its contents and isn't invalid, then the one with
     /// the earliest date, then the one in the shortest path (most likely the original place), then by name.

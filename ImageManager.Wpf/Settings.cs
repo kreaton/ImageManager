@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using ImageManager.Core;
 
 namespace ImageManager.Wpf;
 
@@ -26,7 +27,7 @@ public sealed class Settings
     public string? LastTargetFolder { get; set; }
     public string FolderPattern { get; set; } = @"{date:yyyy}\{date:MM}";
     public string RenamePattern { get; set; } = "{date:yyyy-MM-dd HH.mm.ss}";
-    public int DuplicateKeys { get; set; } = 4 | 32; // size and content
+    public DuplicateKeys DuplicateKeys { get; set; } = DuplicateKeys.Size | DuplicateKeys.Content;
     public bool DuplicateLookAlike { get; set; }
     public int DuplicateDistance { get; set; } = 4;
     public bool DuplicateList { get; set; }
@@ -39,8 +40,7 @@ public sealed class Settings
     /// <summary>{name}, the default, keeps the names as they are.</summary>
     public string ExportNamePattern { get; set; } = "{name}";
     public bool ExportUseFileDate { get; set; } = true;
-    /// <summary>0 images, 1 videos, 2 images and videos, 3 files matching the Files filters, 4 every file.</summary>
-    public int ExportFiles { get; set; }
+    public ExportFiles ExportFiles { get; set; }
     public bool ExportMove { get; set; }
     public bool ExportSkipExisting { get; set; } = true;
     public bool ExportSkipDuplicates { get; set; } = true;
