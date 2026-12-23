@@ -264,13 +264,7 @@ public partial class MainWindow
             }
         }
         RootsGrid.ItemsSource = roots;
-
-        var selected = (FilterRoot.SelectedItem as RootInfo)?.Id;
-        FilterRoot.Items.Clear();
-        FilterRoot.Items.Add(new RootInfo(0, "All folders", null, 0, 0));
-        foreach (var root in roots)
-            FilterRoot.Items.Add(root);
-        FilterRoot.SelectedItem = FilterRoot.Items.Cast<RootInfo>().FirstOrDefault(r => r.Id == selected) ?? FilterRoot.Items[0];
+        FilesPane.ShowRoots(roots);
 
         var statsSelected = (StatsRootBox.SelectedItem as RootInfo)?.Id;
         StatsRootBox.SelectionChanged -= OnStatsRootChanged;

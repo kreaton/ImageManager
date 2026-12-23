@@ -184,14 +184,8 @@ public partial class MainWindow
     {
         if (PlacesGrid.SelectedItem is not PlaceStat place)
             return;
-        OnClearFilter(sender, e);
-        FilterCountry.Text = place.Country == "(not located)" ? "(none)" : place.Country;
-        FilterRegion.Text = place.Region;
-        FilterPlace.Text = place.Place;
-        if (place.Country == "(not located)")
-            FilterGps.SelectedIndex = 1;
+        FilesPane.ShowPlace(place);
         SelectTab("Files");
-        _ = Search();
     }
 
     // ---------------------------------------------------------------- SQL

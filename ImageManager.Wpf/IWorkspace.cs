@@ -9,6 +9,9 @@ namespace ImageManager.Wpf;
 /// </summary>
 public interface IWorkspace
 {
+    /// <summary>The window itself, to own dialogs and other windows.</summary>
+    Window Window { get; }
+
     Settings Settings { get; }
 
     /// <summary>The path of the open database; empty when none is.</summary>

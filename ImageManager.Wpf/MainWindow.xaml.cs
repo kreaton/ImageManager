@@ -44,13 +44,12 @@ public partial class MainWindow : Window
         DatabaseBox.Text = _settings.DatabasePath ?? DefaultDatabase();
 
         InitScan();
-        InitFiles();
         DuplicatesPane.Attach(this);
         InitFix();
         Export.Attach(this);
         InitPlaces();
         InitSql();
-        InitFilesPanel();
+        FilesPane.Attach(this);
 
         Loaded += async (_, _) =>
         {
@@ -233,10 +232,7 @@ public partial class MainWindow : Window
     /// <summary>Empties the lists filled from another database: their rows' ids mean other files in this one.</summary>
     private void ClearLists()
     {
-        FilesGrid.ItemsSource = null;
-        FilesStatus.Text = "";
-        ShowFilesOnMap(fit: false);
-        ShowPreview(null);
+        FilesPane.Clear();
         DuplicatesPane.Clear();
         FixGrid.ItemsSource = null;
         FixStatus.Text = "";
@@ -245,7 +241,6 @@ public partial class MainWindow : Window
         foreach (var list in new ItemsControl[] { OverviewList, KindsGrid, ExtensionsGrid, ContentsGrid, ExtensionContentsGrid, YearsGrid,
                      MonthsGrid, DateSourcesGrid, PlacesGrid, CamerasGrid, LargestFilesGrid, FoldersGrid, ProblemsGrid, ErrorsGrid })
             list.ItemsSource = null;
-        FilterRoot.SelectedItem = null;
         StatsRootBox.SelectedItem = null;
     }
 
@@ -255,7 +250,7 @@ public partial class MainWindow : Window
         Export.ForgetPlan();
         LoadRoots();
         ShowDatabaseState();
-        LoadFilterValues();
+        FilesPane.LoadValues();
         ResetStatistics();
         UpdateGeoStatus();
     }
@@ -280,8 +275,6 @@ public partial class MainWindow : Window
             Export.ShowIfChanged();
         if (Tabs.SelectedItem is TabItem { Header: "Places" })
             UpdateGeoStatus();
-        if (Tabs.SelectedItem is TabItem { Header: "Files" })
-            StartDockedMap();
     }
 
     // ---------------------------------------------------------------- long operations
@@ -379,8 +372,7 @@ public partial class MainWindow : Window
         }
         SaveScanSettings();
         Export.KeepSettings();
-        SaveFilesPanel();
-        _closingPanelWindow = true; // the panel's window closes with this one, and opens again next time
+        FilesPane.PrepareToClose();
         _settings.Save();
         CloseStatistics();
         DatabaseLocation.TidyUp(_loadedDatabase);
@@ -421,15 +413,6 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- file lists
 
-    /// <summary>The selected rows of a grid, or all of them when none is selected.</summary>
-    private static List<FileRow> SelectedOrAll(DataGrid grid)
-    {
-        var selected = grid.SelectedItems.OfType<FileRow>().ToList();
-        if (selected.Count > 0)
-            return selected;
-        return grid.ItemsSource is System.Collections.IEnumerable all ? all.OfType<FileRow>().ToList() : [];
-    }
-
     private static FileRow? RowOf(object? item) => item switch
     {
         FileRow row => row,
@@ -442,31 +425,6 @@ public partial class MainWindow : Window
     {
         if (sender is DataGrid grid && RowOf(grid.SelectedItem) is { } row)
             Shell.Open(row.Path);
-    }
-
-    /// <summary>Del deletes and Enter opens. On the preview event, since the grid takes both keys for itself on KeyDown.</summary>
-    private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (sender is not DataGrid grid)
-            return;
-        if (e.Key == Key.Delete)
-        {
-            e.Handled = true;
-            var rows = grid.SelectedItems.OfType<FileRow>().ToList();
-            if (rows.Count > 0)
-                _ = DeleteRows(rows);
-        }
-        else if (e.Key == Key.Enter && RowOf(grid.SelectedItem) is { } row)
-        {
-            e.Handled = true;
-            Shell.Open(row.Path);
-        }
-    }
-
-    private void OnShowFile(object sender, RoutedEventArgs e)
-    {
-        if (FilesGrid.SelectedItem is FileRow row)
-            Shell.ShowInExplorer(row.Path);
     }
 
     /// <summary>Saves rows as CSV in the region's format (Excel opens it as it is), with a header row.</summary>
@@ -531,14 +489,48 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Asks where (or what names), shows the plan, and carries it out.</summary>
+    private async Task TransferRows(IReadOnlyList<FileRow> rows, PlanMode mode)
+    {
+        if (rows.Count == 0 || !HasDatabase)
+            return;
+        var window = new PlanWindow(mode, rows, _settings) { Owner = this };
+        if (window.ShowDialog() != true || window.Plan is not { } chosen)
+            return;
+        _settings.Save();
+        var plan = chosen.Files;
+        var database = _loadedDatabase;
+        OperationResult? result = null;
+        var verb = mode switch { PlanMode.Copy => "copied", PlanMode.Move => "moved", _ => "renamed" };
+        var progress = FileProgress(mode switch { PlanMode.Copy => "Copying", PlanMode.Move => "Moving", _ => "Renaming" });
+        var skip = window.SkipExisting;
+        var setDates = window.SetDates;
+        if (await RunBusy("Working...", async token => result = await Task.Run(() => mode switch
+            {
+                PlanMode.Copy => FileOps.Transfer(database, plan, move: false, skip, setDates, progress, token),
+                PlanMode.Move => FileOps.Transfer(database, plan, move: true, skip, false, progress, token),
+                _ => FileOps.Rename(database, plan, progress, token),
+            })))
+        {
+            LogResult(mode.ToString(), result!, verb);
+            FilesMoved();
+            DatabaseChanged();
+        }
+    }
+
+    /// <summary>Draws the lists again that show files by their path.</summary>
+    private void FilesMoved()
+    {
+        FilesPane.RefreshRows();
+        DuplicatesPane.RefreshRows();
+    }
+
     /// <summary>Takes rows that are no longer there out of the lists that show them.</summary>
     private void RemoveFromLists(IReadOnlyList<FileRow> gone)
     {
         var ids = gone.Select(r => r.Id).ToHashSet();
-        if (FilesGrid.ItemsSource is List<FileRow> list && list.RemoveAll(r => ids.Contains(r.Id)) > 0)
-            FilesGrid.Items.Refresh();
+        FilesPane.RemoveFiles(ids);
         DuplicatesPane.RemoveFiles(ids);
-        ShowFilesOnMap(fit: false);
         if (FixGrid.ItemsSource is System.Collections.IList fixes)
         {
             foreach (var item in fixes.Cast<object>().Where(i => RowOf(i) is { } row && ids.Contains(row.Id)).ToList())

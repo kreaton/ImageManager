@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using ImageManager.Core;
+using ImageManager.Wpf.Ui;
 using Microsoft.Win32;
 
 namespace ImageManager.Wpf;
@@ -16,16 +17,11 @@ public partial class PlanWindow : Window
     private readonly Settings _settings;
     private readonly DispatcherTimer _debounce = new() { Interval = TimeSpan.FromMilliseconds(350) };
 
-    public sealed record PreviewRow(FileRow File, string Target, string Note);
+    /// <summary>What was typed and ticked that a plan depends on.</summary>
+    private sealed record Choices(string Target, string? Folders, string? Names, bool SkipExisting);
 
-    public static string SkipNote(PlanSkip skip) => skip switch
-    {
-        PlanSkip.AlreadyThere => "already there: skipped",
-        PlanSkip.Duplicate => "duplicate: skipped",
-        _ => "",
-    };
-
-    public IReadOnlyList<PlannedMove> Plan { get; private set; } = [];
+    /// <summary>The plan that was confirmed, once the dialog is closed with OK.</summary>
+    public FilePlan? Plan { get; private set; }
     public bool SkipExisting => SkipBox.IsChecked == true;
     public bool SetDates => DatesBox.IsChecked == true;
 
@@ -35,11 +31,7 @@ public partial class PlanWindow : Window
         _mode = mode;
         _files = files;
         _settings = settings;
-        _debounce.Tick += (_, _) =>
-        {
-            _debounce.Stop();
-            Preview();
-        };
+        _debounce.Tick += async (_, _) => await MakePlan();
 
         Title = $"{mode} {files.Count:N0} file{(files.Count == 1 ? "" : "s")}";
         OkButton.Content = mode.ToString();
@@ -64,7 +56,8 @@ public partial class PlanWindow : Window
             if (mode == PlanMode.Move)
                 DatesBox.Visibility = Visibility.Collapsed;
         }
-        Loaded += (_, _) => Preview();
+        Loaded += async (_, _) => await MakePlan();
+        Closed += (_, _) => _debounce.Stop();
     }
 
     private void OnChanged(object sender, RoutedEventArgs e)
@@ -86,53 +79,56 @@ public partial class PlanWindow : Window
 
     private string? NamePatternValue => NamePatternBox.IsChecked == true && !string.IsNullOrWhiteSpace(NamePatternText.Text) ? NamePatternText.Text.Trim() : null;
 
-    private void Preview()
+    private Choices CurrentChoices() => new(TargetBox.Text.Trim().Trim('"'),
+        FolderPatternBox.IsChecked == true ? FolderPatternText.Text : null, NamePatternValue, SkipExisting);
+
+    /// <summary>
+    /// Plans in the background, since it looks at the disk for every file, and lists the result. Null when there is
+    /// nothing to do, the input is wrong, or it changed meanwhile (it is then planned again).
+    /// </summary>
+    private async Task<FilePlan?> MakePlan()
     {
+        _debounce.Stop();
+        OkButton.IsEnabled = false;
+        var choices = CurrentChoices();
+        if (_mode != PlanMode.Rename && !Path.IsPathFullyQualified(choices.Target))
+        {
+            PreviewGrid.ItemsSource = null;
+            SummaryText.Text = "Choose the folder to " + _mode.ToString().ToLowerInvariant() + " to.";
+            return null;
+        }
         try
         {
-            if (_mode == PlanMode.Rename)
+            var (plan, rows) = await Task.Run(() =>
             {
-                Plan = NamePatternValue is { } pattern ? FileOps.PlanRename(_files, pattern) : [];
-            }
-            else
-            {
-                var target = TargetBox.Text.Trim().Trim('"');
-                if (target.Length == 0 || !Path.IsPathFullyQualified(target))
-                {
-                    Plan = [];
-                    PreviewGrid.ItemsSource = null;
-                    SummaryText.Text = "Choose the folder to " + _mode.ToString().ToLowerInvariant() + " to.";
-                    OkButton.IsEnabled = false;
-                    return;
-                }
-                Plan = FileOps.PlanTransfer(_files, target, FolderPatternBox.IsChecked == true ? FolderPatternText.Text : null, NamePatternValue,
-                    skipExisting: SkipExisting);
-            }
+                var made = _mode == PlanMode.Rename
+                    ? FilePlan.Rename(_files, choices.Names)
+                    : FilePlan.Transfer(_files, choices.Target, choices.Folders, choices.Names, choices.SkipExisting);
+                return (made, PlanRow.For(made));
+            });
+            if (choices != CurrentChoices())
+                return null;
+            PreviewGrid.ItemsSource = rows;
+            SummaryText.Text = $"{plan.Count:N0} files will be {(_mode == PlanMode.Copy ? "copied" : _mode == PlanMode.Move ? "moved" : "renamed")}" +
+                               (plan.AlreadyThere > 0 ? $", {plan.AlreadyThere:N0} skipped" : "") +
+                               (plan.Unchanged > 0 ? $", {plan.Unchanged:N0} stay as they are" : "") + ".";
+            OkButton.IsEnabled = plan.Count > 0;
+            return plan.Count > 0 ? plan : null;
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or FormatException or NotSupportedException)
         {
-            Plan = [];
-            SummaryText.Text = ex.Message;
-            OkButton.IsEnabled = false;
-            return;
+            if (choices == CurrentChoices())
+                SummaryText.Text = ex.Message;
+            return null;
         }
-
-        var rows = Plan.Select(p => new PreviewRow(p.File, p.Target,
-            _mode == PlanMode.Rename && File.Exists(p.Target) ? "taken" : SkipNote(p.Skip))).ToList();
-        PreviewGrid.ItemsSource = rows;
-        var skipped = rows.Count(r => r.Note.Length > 0);
-        var unchanged = _files.Count - Plan.Count;
-        SummaryText.Text = $"{Plan.Count - skipped:N0} files will be {(_mode == PlanMode.Copy ? "copied" : _mode == PlanMode.Move ? "moved" : "renamed")}" +
-                           (skipped > 0 ? $", {skipped:N0} skipped" : "") + (unchanged > 0 ? $", {unchanged:N0} stay as they are" : "") + ".";
-        OkButton.IsEnabled = Plan.Count > skipped;
     }
 
-    private void OnOk(object sender, RoutedEventArgs e)
+    private async void OnOk(object sender, RoutedEventArgs e)
     {
-        _debounce.Stop();
-        Preview();
-        if (!OkButton.IsEnabled)
+        // Again, since files may have changed on disk since the list was made.
+        if (await MakePlan() is not { } plan || !IsVisible)
             return;
+        Plan = plan;
         if (_mode != PlanMode.Rename)
         {
             _settings.LastTargetFolder = TargetBox.Text.Trim().Trim('"');

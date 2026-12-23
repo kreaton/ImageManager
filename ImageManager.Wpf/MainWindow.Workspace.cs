@@ -6,11 +6,12 @@ namespace ImageManager.Wpf;
 /// <summary>What the window offers the panes that are controls of their own.</summary>
 public partial class MainWindow : IWorkspace
 {
+    Window IWorkspace.Window => this;
     Settings IWorkspace.Settings => _settings;
     string IWorkspace.Database => _loadedDatabase;
     bool IWorkspace.HasDatabase => HasDatabase;
     bool IWorkspace.IsBusy => _busy is not null;
-    FileFilter IWorkspace.Filter => CurrentFilter();
+    FileFilter IWorkspace.Filter => FilesPane.CurrentFilter();
     bool IWorkspace.ReadCloudFiles => CloudBox.IsChecked == true;
     int IWorkspace.Parallelism => Parallelism;
 
@@ -26,10 +27,7 @@ public partial class MainWindow : IWorkspace
     void IWorkspace.DatabaseChanged(bool filesMoved)
     {
         if (filesMoved)
-        {
-            FilesGrid.Items.Refresh();
-            DuplicatesPane.RefreshRows();
-        }
+            FilesMoved();
         DatabaseChanged();
     }
 }

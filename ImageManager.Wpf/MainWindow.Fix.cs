@@ -58,7 +58,7 @@ public partial class MainWindow
 
     private async void OnFindFixes(object sender, RoutedEventArgs e)
     {
-        var filter = FixUseFilter.IsChecked == true ? CurrentFilter() : null;
+        var filter = FixUseFilter.IsChecked == true ? FilesPane.CurrentFilter() : null;
         var database = _loadedDatabase;
         var fileDated = FixFileDated.IsChecked == true;
         // Read the controls here: the search runs on another thread, which may not touch them.

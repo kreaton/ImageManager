@@ -124,6 +124,20 @@ public sealed class OperationTests : IDisposable
     }
 
     [Fact]
+    public async Task A_rename_can_change_only_upper_and_lower_case()
+    {
+        _test.Write("IMG_1.JPG", new TestJpeg().ToBytes());
+        _test.Write("img_2.jpg", new TestJpeg { Content = 2 }.ToBytes());
+        await _test.Scan();
+
+        var plan = FilePlan.Rename(_test.Rows(), "img_{n}");
+        Assert.Equal((1, 1), (plan.Count, plan.Unchanged));
+        Assert.Equal((0, 2), (FilePlan.Rename(_test.Rows(), null).Count, FilePlan.Rename(_test.Rows(), " ").Unchanged));
+        Assert.Equal(1, FileOps.Rename(_test.Database, plan.Files).Done);
+        Assert.Equal(["img_1.jpg", "img_2.jpg"], Directory.GetFiles(_test.Source).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task Copying_into_folders_by_date_skips_files_already_there()
     {
         _test.Write("a.jpg", new TestJpeg { DateTimeOriginal = "2019:07:01 10:00:00" }.ToBytes());

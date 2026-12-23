@@ -42,39 +42,18 @@ public sealed record ExportRequest(string DatabasePath, string OutputFolder)
     public bool SkipDuplicates { get; init; }
 }
 
-/// <summary>Where every file of an export goes, before anything is written.</summary>
-public sealed class ExportPlan
+/// <summary>The plan of an export: the files it takes from the database, and where each goes.</summary>
+public sealed class ExportPlan : FilePlan
 {
     public ExportRequest Request { get; }
 
-    /// <summary>The files, those that are skipped included.</summary>
-    public IReadOnlyList<PlannedMove> Files { get; }
-
-    /// <summary>How many files will be written, and their size.</summary>
-    public int Count { get; }
-    public long Size { get; }
-
-    public int AlreadyThere { get; }
-    public int Duplicates { get; }
-
-    /// <summary>Online-only files left out; they aren't in <see cref="Files"/>.</summary>
+    /// <summary>Online-only files left out; they aren't in <see cref="FilePlan.Files"/>.</summary>
     public int CloudFiles { get; }
 
-    private ExportPlan(ExportRequest request, IReadOnlyList<PlannedMove> files, int cloudFiles)
+    private ExportPlan(ExportRequest request, IReadOnlyList<PlannedMove> files, int chosen, int cloudFiles) : base(files, chosen)
     {
         Request = request;
-        Files = files;
         CloudFiles = cloudFiles;
-        foreach (var file in files)
-            switch (file.Skip)
-            {
-                case PlanSkip.AlreadyThere: AlreadyThere++; break;
-                case PlanSkip.Duplicate: Duplicates++; break;
-                default:
-                    Count++;
-                    Size += file.File.Size;
-                    break;
-            }
     }
 
     /// <summary>Finds the files and where each goes. Files already in the output folder stay where they are and aren't in the plan.</summary>
@@ -88,7 +67,7 @@ public sealed class ExportPlan
         var cloudFiles = request.SkipCloudFiles ? files.RemoveAll(f => f.IsCloudFile) : 0;
         var plan = FileOps.PlanTransfer(files, request.OutputFolder, request.Folders, request.Names, request.Dates,
             request.SkipExisting, request.SkipDuplicates);
-        return new ExportPlan(request, plan, cloudFiles);
+        return new ExportPlan(request, plan, files.Count, cloudFiles);
     }
 
     private static bool IsOfKind(FileRow file, ExportFiles files) => files switch

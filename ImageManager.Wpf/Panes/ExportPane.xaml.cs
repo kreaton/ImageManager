@@ -118,7 +118,7 @@ public partial class ExportPane : UserControl
 
     private void OnRowDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (PlanGrid.SelectedItem is PlanWindow.PreviewRow row)
+        if (PlanGrid.SelectedItem is PlanRow row)
             Shell.Open(row.File.Path);
     }
 
@@ -151,7 +151,7 @@ public partial class ExportPane : UserControl
             var (plan, rows) = await Task.Run(() =>
             {
                 var made = ExportPlan.Make(request);
-                return (made, made.Files.Select(f => new PlanWindow.PreviewRow(f.File, f.Target, PlanWindow.SkipNote(f.Skip))).ToList());
+                return (made, PlanRow.For(made));
             });
             if (request.DatabasePath != workspace.Database)
                 return null; // another one was opened meanwhile
