@@ -30,6 +30,35 @@ public class NamePatternTests
     public void Expands_tokens(string pattern, string expected) =>
         Assert.Equal(expected, NamePattern.Expand(pattern, File(), 7));
 
+    [Theory]
+    [InlineData("[{location} - ]{name}", "IMG_0001", "Aarhus, Denmark - IMG_0001")]
+    [InlineData("{name}[ ({place}, {camera})]", "IMG_0001", "IMG_0001 (Aarhus, Apple iPhone 6)")]
+    [InlineData("[{date:yyyy-MM-dd} ][{place} ]{name}", "2021-03-04 IMG_0001", "2021-03-04 Aarhus IMG_0001")]
+    [InlineData("[x] {name}", "[x] IMG_0001", "[x] IMG_0001")] // no token: just brackets
+    [InlineData("[[{place}]] {name}", "[] IMG_0001", "[Aarhus] IMG_0001")]
+    public void Parts_in_brackets_are_left_out_without_a_value(string pattern, string without, string with)
+    {
+        Assert.Equal(without, NamePattern.Expand(pattern, File(), 1));
+        Assert.Equal(with, NamePattern.Expand(pattern, File(place: "Aarhus"), 1));
+    }
+
+    [Fact]
+    public void Brackets_and_braces_in_a_name_are_not_a_pattern() =>
+        Assert.Equal("a [{place}] b.jpg", NamePattern.NewName("[{country} ]{name}", File("a [{place}] b.jpg"), 1));
+
+    [Fact]
+    public void Optional_folders_and_whole_names_can_be_missing()
+    {
+        Assert.Equal("2021", NamePattern.Expand(@"{yyyy}\[{location}]", File(), 1, allowFolders: true));
+        Assert.Equal("IMG_0001.JPG", NamePattern.NewName("[{location}]", File(), 1));
+    }
+
+    [Theory]
+    [InlineData("{name} {n}", true)]
+    [InlineData("[{N:000} ]{name}", true)]
+    [InlineData("{name}", false)]
+    public void Finds_the_counter(string pattern, bool expected) => Assert.Equal(expected, NamePattern.HasCounter(pattern));
+
     [Fact]
     public void Missing_dates_and_places_have_a_word_of_their_own() =>
         Assert.Equal("nodate Aarhus Denmark", NamePattern.Expand("{date} {place} {country}", File(date: null, place: "Aarhus"), 1));

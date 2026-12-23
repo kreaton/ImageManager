@@ -43,7 +43,7 @@ public partial class PlanWindow : Window
 
         Title = $"{mode} {files.Count:N0} file{(files.Count == 1 ? "" : "s")}";
         OkButton.Content = mode.ToString();
-        PatternHelp.Text = "Tokens: " + NamePattern.Help + ". The date is the best date; formats as in .NET, such as yyyy-MM-dd HH.mm.ss. " +
+        PatternHelp.Text = "Tokens: " + NamePattern.Help + ". A part in [ ] is left out when a token in it has no value, as in [{place} ]{name}. The date is the best date; formats as in .NET, such as yyyy-MM-dd HH.mm.ss. " +
                            "Without {ext} a new name keeps its extension. A name that is taken gets _1, _2 and so on.";
         TargetBox.Text = settings.LastTargetFolder ?? "";
         FolderPatternText.Text = settings.FolderPattern;

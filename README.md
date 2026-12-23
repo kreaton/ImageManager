@@ -82,9 +82,17 @@ On **Export**, choose an output folder and a folder pattern, for example:
 | `{camera}\{contents}\{yyyy}\{mm}` | `Apple iPhone 12\heif\2021\03` |
 | `{country}\{region}\{place}\{yyyy}` | `Denmark\Midtjylland\Aarhus\2021` |
 
+**File names** gives the files new names with the same tokens; the extension is kept, and `{name}` alone keeps the names as they are:
+
+| Pattern | Gives |
+|---|---|
+| `{date:yyyy-MM-dd HH.mm.ss}` | `2021-03-14 15.09.26.jpg` |
+| `[{location} - ]{name}` | `Aarhus, Midtjylland, Denmark - IMG_0412.jpg`, or `IMG_0412.jpg` for a photo without a location |
+| `{folder} - {name}` | `Summer holiday - IMG_0412.jpg` |
+
 Then pick which files: **Images** (the default), **Videos**, **Images and videos**, **Files matching the Files filters**, or **All files**. Choose whether the dates come from **the file date** (Explorer's Date modified, the default) or **the best date** (when the photo was taken).
 
-**Preview** lists where every file would go, without writing anything; **Export** copies them (or moves them, with **Move instead of copy**). Files already in the output folder are left alone. Two options, which can be combined, leave files out: **Skip files exported before** leaves out files that the output folder already has (same name and size), so an export can be repeated and copies only what is new; **Skip duplicates among the files** exports only the first of files with identical contents, whatever their names. Online-only iCloud/OneDrive files are left out by default, since copying them would download them. Files without a value go to a folder of their own, such as `nodate`, `nolocation` or `nocamera`.
+**Preview** lists where every file would go, without writing anything; **Export** copies them (or moves them, with **Move instead of copy**). Files already in the output folder are left alone. Two options, which can be combined, leave files out: **Skip files exported before** leaves out files that the output folder already has (same new name and size), so an export can be repeated and copies only what is new; **Skip duplicates among the files** exports only the first of files with identical contents, whatever their names. Online-only iCloud/OneDrive files are left out by default, since copying them would download them. Files without a value go to a folder of their own, such as `nodate`, `nolocation` or `nocamera`.
 
 ### Copy, move or rename a few files
 
@@ -135,7 +143,7 @@ Copy, move, rename and Export use the same tokens:
 | `{name}` `{ext}` `{folder}` `{width}` `{height}` | Name without extension, extension, parent folder's name, pixels |
 | `{n}` `{n:000}` | A counter |
 
-In a folder pattern `\` separates folders. A name that is taken gets `_1`, `_2` and so on. A new name without `{ext}` keeps its extension. Moved and renamed files keep their database rows, and so do their XMP sidecars.
+A part in square brackets is left out when a token in it has no value: `[{place} ]{name}`. Without brackets a word such as `noplace` or `nodate` takes its place. Brackets with no token in them are ordinary characters; `[[{place}]]` puts brackets around the value. In a folder pattern `\` separates folders. A name that is taken gets `_1`, `_2` and so on. A new name without `{ext}` keeps its extension. Moved and renamed files keep their database rows, and so do their XMP sidecars.
 
 ### Dates
 

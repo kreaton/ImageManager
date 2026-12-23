@@ -8,7 +8,8 @@ namespace ImageManager.Wpf;
 
 /// <summary>
 /// The Export tab: every image (or every file of the kinds chosen) in the database copied or moved to an output
-/// folder, into folders made from a pattern such as <c>{yyyy}\{mm}</c> or <c>{camera}\{contents}\{yyyy}\{mm}</c>.
+/// folder, into folders made from a pattern such as <c>{yyyy}\{mm}</c> or <c>{camera}\{contents}\{yyyy}\{mm}</c>, and with
+/// names made from another, such as <c>[{location} - ]{name}</c>.
 /// </summary>
 public partial class MainWindow
 {
@@ -19,6 +20,7 @@ public partial class MainWindow
     {
         ExportFolderBox.Text = _settings.ExportFolder ?? "";
         ExportPatternBox.Text = _settings.ExportPattern;
+        ExportNameBox.Text = _settings.ExportNamePattern;
         ExportFileDate.IsChecked = _settings.ExportUseFileDate;
         ExportBestDate.IsChecked = !_settings.ExportUseFileDate;
         ExportKindsBox.SelectedIndex = Math.Clamp(_settings.ExportFiles, 0, 4);
@@ -28,13 +30,14 @@ public partial class MainWindow
         ExportSetDates.IsChecked = _settings.ExportSetDates;
         ExportSkipCloud.IsChecked = _settings.ExportSkipCloud;
         ExportPatternHelp.Text = "Tokens: " + NamePattern.Help + ". {yyyy} {mm} {dd} {yyyymmdd} and {date:format} take the date chosen below. " +
-                                 "A file without a value goes to a folder such as nodate, nolocation or nocamera. A name that is taken gets _1, _2 and so on.";
+                                 "A file without a value gets a word such as nodate, nolocation or nocamera; a part in [ ] is left out instead, as in [{location} - ]{name}. A name that is taken gets _1, _2 and so on.";
     }
 
     private void SaveExportSettings()
     {
         _settings.ExportFolder = ExportFolderText;
         _settings.ExportPattern = ExportPatternBox.Text;
+        _settings.ExportNamePattern = ExportNameBox.Text;
         _settings.ExportUseFileDate = ExportFileDate.IsChecked == true;
         _settings.ExportFiles = Math.Max(0, ExportKindsBox.SelectedIndex);
         _settings.ExportMove = ExportMove.IsChecked == true;
@@ -45,6 +48,9 @@ public partial class MainWindow
     }
 
     private string ExportFolderText => ExportFolderBox.Text.Trim().Trim('"');
+
+    /// <summary>The pattern for the names, or null to keep them (exactly: a pattern gives the extension in lower case).</summary>
+    private string? ExportNamePattern => ExportNameBox.Text.Trim() is { Length: > 0 } pattern && pattern != "{name}" ? pattern : null;
 
     private void OnExportChanged(object sender, RoutedEventArgs e)
     {
@@ -82,6 +88,7 @@ public partial class MainWindow
             return false;
         }
         var pattern = ExportPatternBox.Text.Trim();
+        var names = ExportNamePattern;
         var dates = ExportFileDate.IsChecked == true ? PatternDate.File : PatternDate.Best;
         var kinds = ExportKindsBox.SelectedIndex;
         var filter = kinds == 3 ? CurrentFilter() : new FileFilter();
@@ -111,7 +118,7 @@ public partial class MainWindow
                         StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 var cloudCount = skipCloud ? rows.RemoveAll(r => r.IsCloudFile) : 0;
-                var planned = FileOps.PlanTransfer(rows, target, pattern.Length == 0 ? null : pattern, dates: dates,
+                var planned = FileOps.PlanTransfer(rows, target, pattern.Length == 0 ? null : pattern, names, dates,
                     skipExisting: skipExisting, skipDuplicates: skipDuplicates);
                 var preview = planned.Select(p => new PlanWindow.PreviewRow(p.File, p.Target,
                     PlanWindow.SkipNote(p.Skip))).ToList();
@@ -129,7 +136,9 @@ public partial class MainWindow
             ExportStatus.Text = $"{count:N0} files ({Format.Bytes(size)}) will be {verb}" +
                                 (there > 0 ? $", {there:N0} already there" : "") +
                                 (duplicates > 0 ? $", {duplicates:N0} duplicate{(duplicates == 1 ? "" : "s")} skipped" : "") +
-                                (cloud > 0 ? $", {cloud:N0} online-only files left out" : "") + ".";
+                                (cloud > 0 ? $", {cloud:N0} online-only files left out" : "") + "." +
+                                (skipExisting && names is not null && NamePattern.HasCounter(names)
+                                    ? " With {n} a file can get another number next time, and is then exported again." : "");
             return count > 0;
         }
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or ArgumentException

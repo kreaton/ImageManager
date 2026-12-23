@@ -36,6 +36,8 @@ public sealed class Settings
     // Export tab: every file of a kind into folders below an output folder.
     public string? ExportFolder { get; set; }
     public string ExportPattern { get; set; } = @"{yyyy}\{mm}";
+    /// <summary>{name}, the default, keeps the names as they are.</summary>
+    public string ExportNamePattern { get; set; } = "{name}";
     public bool ExportUseFileDate { get; set; } = true;
     /// <summary>0 images, 1 videos, 2 images and videos, 3 files matching the Files filters, 4 every file.</summary>
     public int ExportFiles { get; set; }

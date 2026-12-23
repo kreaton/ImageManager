@@ -457,7 +457,7 @@
             <TabItem Header="Export">
                 <DockPanel Margin="0,10,0,0">
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,10" TextWrapping="Wrap"
-                               Text="Writes every image (or every file of the kinds chosen) in the database to an output folder, sorted into folders by a pattern. The database knows where the copies went when the output folder is one of its scanned folders." />
+                               Text="Writes every image (or every file of the kinds chosen) in the database to an output folder, sorted into folders and named by patterns. The database knows where the copies went when the output folder is one of its scanned folders." />
                     <Grid DockPanel.Dock="Top">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -465,6 +465,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
@@ -486,10 +487,20 @@
                             <ComboBoxItem Content="{}{country}\{region}\{place}\{yyyy}" />
                             <ComboBoxItem Content="{}{yyyy}\{mm} {location}" />
                         </ComboBox>
-                        <TextBlock x:Name="ExportPatternHelp" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <TextBlock Grid.Row="2" Text="File names" VerticalAlignment="Center" Margin="0,0,12,8" />
+                        <ComboBox x:Name="ExportNameBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8" IsEditable="True"
+                                  FontFamily="Cascadia Mono, Consolas" TextBoxBase.TextChanged="OnExportChanged" SelectionChanged="OnExportChanged"
+                                  ToolTip="What the files are called; the extension is kept. {name} alone, or nothing, keeps the names as they are">
+                            <ComboBoxItem Content="{}{name}" />
+                            <ComboBoxItem Content="{}{date:yyyy-MM-dd HH.mm.ss}" />
+                            <ComboBoxItem Content="{}{date:yyyy-MM-dd} [{place} ]- {name}" />
+                            <ComboBoxItem Content="[{location} - ]{name}" />
+                            <ComboBoxItem Content="{}{folder} - {name}" />
+                        </ComboBox>
+                        <TextBlock x:Name="ExportPatternHelp" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,8" />
 
-                        <TextBlock Grid.Row="3" Text="Dates from" VerticalAlignment="Center" Margin="0,0,12,8" />
-                        <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Grid.Row="4" Text="Dates from" VerticalAlignment="Center" Margin="0,0,12,8" />
+                        <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,8">
                             <RadioButton x:Name="ExportFileDate" Content="the file date (modified)" GroupName="ExportDate" Margin="0,0,16,0" Checked="OnExportChanged"
                                          ToolTip="Explorer's Date modified of each file" />
                             <RadioButton x:Name="ExportBestDate" Content="the best date (taken)" GroupName="ExportDate" Checked="OnExportChanged"
