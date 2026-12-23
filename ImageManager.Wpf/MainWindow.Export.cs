@@ -14,7 +14,17 @@ namespace ImageManager.Wpf;
 public partial class MainWindow
 {
     private IReadOnlyList<PlannedMove> _exportPlan = [];
-    private bool _exportPlanStale = true;
+    /// <summary>What the plan was made for; null when there is no plan, or the database changed since.</summary>
+    private ExportRequest? _exportPlanFor;
+
+    /// <summary>Everything a plan depends on, the criteria on the Files tab included. Two that are equal give the same plan.</summary>
+    private sealed record ExportRequest(string Database, string Target, string Pattern, string? Names, PatternDate Dates, int Kinds,
+        FileFilter Filter, bool Move, bool SkipCloud, bool SkipExisting, bool SkipDuplicates);
+
+    private ExportRequest CurrentExport() => new(_loadedDatabase, ExportFolderText, ExportPatternBox.Text.Trim(), ExportNamePattern,
+        ExportFileDate.IsChecked == true ? PatternDate.File : PatternDate.Best, ExportKindsBox.SelectedIndex,
+        ExportKindsBox.SelectedIndex == 3 ? CurrentFilter() : new FileFilter(), ExportMove.IsChecked == true,
+        ExportSkipCloud.IsChecked == true, ExportSkipExisting.IsChecked == true, ExportSkipDuplicates.IsChecked == true);
 
     private void InitExport()
     {
@@ -56,10 +66,15 @@ public partial class MainWindow
     {
         if (!IsLoaded)
             return;
-        _exportPlanStale = true;
-        if (_exportPlan.Count > 0)
-            ExportStatus.Text = "Changed: Preview shows the new plan.";
+        ShowExportChanged();
         ExportButton.Content = ExportMove.IsChecked == true ? "Move" : "Export";
+    }
+
+    /// <summary>Says so when the plan listed isn't what an export would do now.</summary>
+    private void ShowExportChanged()
+    {
+        if (_exportPlanFor is not null && _exportPlanFor != CurrentExport())
+            ExportStatus.Text = "Changed: Preview shows the new plan.";
     }
 
     private void OnBrowseExportFolder(object sender, RoutedEventArgs e)
@@ -81,21 +96,13 @@ public partial class MainWindow
             ExportStatus.Text = "There is no database open: choose a folder on the Scan tab first.";
             return false;
         }
-        var target = ExportFolderText;
+        var request = CurrentExport();
+        var (database, target, pattern, names, dates, kinds, filter, move, skipCloud, skipExisting, skipDuplicates) = request;
         if (target.Length == 0 || !Path.IsPathFullyQualified(target))
         {
             ExportStatus.Text = "Choose the output folder.";
             return false;
         }
-        var pattern = ExportPatternBox.Text.Trim();
-        var names = ExportNamePattern;
-        var dates = ExportFileDate.IsChecked == true ? PatternDate.File : PatternDate.Best;
-        var kinds = ExportKindsBox.SelectedIndex;
-        var filter = kinds == 3 ? CurrentFilter() : new FileFilter();
-        var skipCloud = ExportSkipCloud.IsChecked == true;
-        var skipExisting = ExportSkipExisting.IsChecked == true;
-        var skipDuplicates = ExportSkipDuplicates.IsChecked == true;
-        var database = _loadedDatabase;
         SaveExportSettings();
         _settings.Save();
 
@@ -126,10 +133,15 @@ public partial class MainWindow
             });
             if (database != _loadedDatabase)
                 return false; // another one was opened meanwhile
+            if (request != CurrentExport())
+            {
+                ExportStatus.Text = "Changed while planning: Preview shows the new plan.";
+                return false;
+            }
             _exportPlan = plan;
-            _exportPlanStale = false;
+            _exportPlanFor = request;
             ExportGrid.ItemsSource = files;
-            var verb = ExportMove.IsChecked == true ? "moved" : "copied";
+            var verb = move ? "moved" : "copied";
             var (count, size) = ToExport(plan);
             var there = plan.Count(p => p.Skip == PlanSkip.AlreadyThere);
             var duplicates = plan.Count(p => p.Skip == PlanSkip.Duplicate);
@@ -145,6 +157,7 @@ public partial class MainWindow
                                        or IOException or FormatException or NotSupportedException)
         {
             _exportPlan = [];
+            _exportPlanFor = null;
             ExportGrid.ItemsSource = null;
             ExportStatus.Text = "Can't plan the export: " + ex.Message;
             return false;
@@ -160,7 +173,7 @@ public partial class MainWindow
 
     private async void OnExport(object sender, RoutedEventArgs e)
     {
-        if (_exportPlanStale || ToExport(_exportPlan).Count == 0)
+        if (_exportPlanFor != CurrentExport() || ToExport(_exportPlan).Count == 0)
         {
             if (!await PlanExport())
                 return;
@@ -186,7 +199,6 @@ public partial class MainWindow
             LogResult("Export", result!, move ? "moved" : "copied");
             ExportStatus.Text = $"Export to {target}: {result!.Summary(move ? "moved" : "copied")}" +
                                 (result.Failed.Count > 0 ? " (see the Log tab)" : "");
-            _exportPlanStale = true;
             if (move)
             {
                 FilesGrid.Items.Refresh();

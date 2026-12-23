@@ -189,7 +189,7 @@ public partial class MainWindow
         FilterPlace.Text = place.Place;
         if (place.Country == "(not located)")
             FilterGps.SelectedIndex = 1;
-        Tabs.SelectedIndex = 1;
+        SelectTab("Files");
         _ = Search();
     }
 

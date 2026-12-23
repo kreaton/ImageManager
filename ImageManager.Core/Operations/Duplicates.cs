@@ -41,7 +41,8 @@ public static class Duplicates
     private static readonly HashSet<string> FileDateSources = [PhotoDate.FileCreatedSource, PhotoDate.FileModifiedSource];
 
     /// <summary>The groups, largest waste first. In each group the first file is the one suggested to keep.</summary>
-    public static List<DuplicateGroup> Find(string databasePath, DuplicateKeys keys, FileFilter? filter = null, int maxFiles = 200_000)
+    public static List<DuplicateGroup> Find(string databasePath, DuplicateKeys keys, FileFilter? filter = null, int maxFiles = 200_000,
+        CancellationToken cancellationToken = default)
     {
         if (keys == DuplicateKeys.None)
             throw new ArgumentException("Choose at least one thing duplicates must share.", nameof(keys));
@@ -66,14 +67,17 @@ public static class Duplicates
             """;
         var ids = new List<long>();
         var keyOf = new Dictionary<long, string>();
-        using (var r = command.ExecuteReader())
-            while (r.Read())
-            {
-                ids.Add(r.GetInt64(0));
-                keyOf[r.GetInt64(0)] = r.GetString(1);
-            }
-
-        var rows = FileQuery.ByIds(connection, ids);
+        var rows = Schema.Interruptible(connection, cancellationToken, () =>
+        {
+            using (var r = command.ExecuteReader())
+                while (r.Read())
+                {
+                    ids.Add(r.GetInt64(0));
+                    keyOf[r.GetInt64(0)] = r.GetString(1);
+                }
+            return FileQuery.ByIds(connection, ids);
+        });
+        cancellationToken.ThrowIfCancellationRequested();
         var groups = rows.GroupBy(row => keyOf[row.Id])
             .Where(g => g.Count() > 1)
             .Select(g => Order(g.ToList()))
@@ -241,7 +245,7 @@ public static class Duplicates
         keys &= ~DuplicateKeys.Content;
         if (keys == DuplicateKeys.None)
             keys = DuplicateKeys.Size;
-        var toHash = Find(databasePath, keys, filter, maxFiles: int.MaxValue)
+        var toHash = Find(databasePath, keys, filter, maxFiles: int.MaxValue, cancellationToken)
             .SelectMany(g => g.Files)
             .Where(f => f.Sha256 is null && (readCloudFiles || !f.IsCloudFile))
             .ToList();
@@ -249,6 +253,8 @@ public static class Duplicates
             return 0;
 
         using var connection = Schema.Open(databasePath);
+        // Also stops the hashing when the hashes can't be stored, or it would wait for the writer forever.
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var hashes = Channel.CreateBounded<(long Id, string Hash, string Modified)>(1000);
         var hashed = 0;
         var done = 0;
@@ -280,6 +286,11 @@ public static class Duplicates
                     }
                 }
             }
+            catch
+            {
+                stopping.Cancel();
+                throw;
+            }
             finally
             {
                 transaction.Commit();
@@ -290,7 +301,7 @@ public static class Duplicates
         try
         {
             await Parallel.ForEachAsync(toHash,
-                new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, parallelism), CancellationToken = cancellationToken },
+                new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, parallelism), CancellationToken = stopping.Token },
                 async (file, token) =>
                 {
                     try

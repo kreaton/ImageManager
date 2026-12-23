@@ -41,39 +41,100 @@ Sort a photo library into year and month folders in five minutes:
 1. Run the installer, and start **Image Manager**. It opens on **Scan**.
 2. On **Scan**, **Browse...** to your photo folder, or drop the folder on the page, and click **Scan**. The database goes in the folder as `ImageManager.db`. Wait for the count at the bottom to finish.
 3. On **Files**, click **Search** to list everything found. Click a dot on the map or a row to preview a photo.
-4. On **Export**, **Browse...** to an empty output folder, keep the pattern `{yyyy}\{mm}` and **Images**, and click **Preview** to see where every photo will go.
+4. On **Export**, **Browse...** to an empty output folder, keep the folder pattern `{yyyy}\{mm}` and **Images**, and click **Preview** to see where every photo will go.
 5. Click **Export**. Your photos are copied (never moved, unless you tick **Move instead of copy**) into `2021\03`, `2021\04` and so on. Run it again later and only new photos are copied.
 
 Optional: on **Places**, **Download from GeoNames...** and **Load index** before you scan, so photos with GPS get a place name you can filter, sort and export by.
 
-## Getting started
+[The panes](#the-panes) explains everything else, one pane at a time.
 
-The tabs are along the coloured bar at the top of the window: **Files, Duplicates, Fix, Export, Statistics, SQL, Log, Places, Scan**. Next to them is the name of the database they all work on; click it to change it on **Scan**. The first time, the app opens on **Scan**.
+## The panes
 
-1. **Get place names (optional, once).** On **Places**, choose **Download from GeoNames...** to get the place files: about 12 MB for every town of 1,000+ inhabitants worldwide, and you can add whole countries for every village and hill. Then **Load index**. The first load builds the index in about 2 seconds; later loads read the saved one.
-2. **Scan a folder.** On **Scan**, choose a folder (**Browse...**, type it, or drop it anywhere on the page) and **Scan**. Its database is `ImageManager.db` in the folder itself, so choosing the folder again opens it, and moving, renaming or copying the folder takes the database along: the paths in it are updated when you open it at the new place. For a folder that can't be written to, or to keep several folders in one database, type or **Choose...** another place under **Database**; it is remembered for the folder. **In the folder** goes back to the default. A new database is only made when you click **Scan**. Scanning again reads only the files whose size or modified date changed, and drops the rows of files that are gone. **Rescan** in the list does this for a folder already in the database.
-3. **Work from the database.** Everything below reads the database, not the disk, so it is quick even on a slow or very large drive.
+The panes are the words along the coloured bar at the top. After them comes the name of the open database, which every pane works on; click it to change it on **Scan**. A new user needs three of them: **Scan** to read a folder, **Files** to look around, and **Export** to sort.
 
-## What you can do
+| Pane | What it is for | Changes files? |
+|---|---|---|
+| [Files](#files) | Find photos and other files, see them on a map, copy, move, rename or delete them | Only with the buttons below the list |
+| [Duplicates](#duplicates) | Find copies and photos that look alike, and remove the extra ones | Only when you delete or move |
+| [Fix](#fix) | Correct file dates and wrong extensions, find broken photos and videos | Only with the button next to **Preview** |
+| [Export](#export) | Copy or move a whole library into folders by date, camera or place | Writes to the output folder; the originals stay, unless you choose to move them |
+| [Statistics](#statistics) | See what is on a drive | No |
+| [SQL](#sql) | Ask your own questions | No |
+| [Log](#log) | See what was changed in this session | No |
+| [Places](#places) | Get the place names for GPS positions | No |
+| [Scan](#scan) | Read folders into a database | No; it writes only the database |
 
-### Find photos and see where they were taken
+Everything but a scan works from the database, not the disk, so it is quick even on a slow or very large drive. Deleting always goes to the Recycle Bin and asks first. The line at the bottom of the window shows the progress of whatever is running, with **Cancel**.
 
-On **Files**, filter by name (wildcards such as `IMG_*.jpg`), folder, extensions, kind, size, date, country, region, place, camera, GPS, invalid files, poor image quality or your own SQL condition, then **Search** (or press Enter in any box). The SQL box takes only a condition, the part after WHERE in `SELECT … FROM file_view WHERE …`; **Build...** next to it lists the columns you can use, builds the condition from ticked columns and comparisons, and counts the matches before you search. With a photo selected, the preview shows its quality check under the picture. The **Location** column shows place, region and country together. The **File date** column says *differs* when the best date isn't the file's own modified date, so dates found in the metadata stand out.
+### Files
 
-Beside the list, a map shows every listed file with a GPS position; click a dot to select its file. Below it is a preview of the selected file; rotate it with the buttons, R or L (for viewing only, the file isn't changed).
+![The Files pane](images/screenshot.png)
 
-- **▾ Map** folds the map away so the preview gets all the room, and opens it again.
-- **Map and preview** hides or shows the whole panel.
-- **Other screen** moves the map and preview to a window of their own, maximized on your second screen when you have one, with the photo on the left and the map on the right. It keeps following the list; **Dock**, closing it or Esc puts it back.
-- **Fullscreen** (F11, or double-click the preview) browses the listed photos from the selected one, or only the selected ones. ←/→ step, R/L rotate the view, Esc closes.
+Fill in any of the boxes at the top and choose **Search**, or press Enter in a box. Empty boxes don't count, so **Search** on its own lists everything (at most 100,000 files). **Clear** empties the boxes.
+
+| Box | Finds |
+|---|---|
+| Name | Part of the name, or a pattern such as `IMG_*.jpg` |
+| Folder, Folder in | Part of the folder's path; one of the scanned folders |
+| Extensions | One or more, such as `jpg heic mov` |
+| Date from, to | The [best date](#dates): when a photo or video was taken |
+| Kind, Size, Camera, Country, Region, Place, GPS | What they say |
+| Only invalid files | Photos and videos that are empty, unreadable or cut off |
+| Only poor quality | Photos the [quality check](#scan) flagged: blurry, dark, damaged and so on |
+| SQL | Anything else, as the part after WHERE in `SELECT … FROM file_view WHERE …`. **Build...** makes it for you from ticked columns, and counts the matches |
+
+These criteria can also limit what **Duplicates**, **Fix** and **Export** work on.
+
+**The list.** Double-click or Enter opens a file, Del deletes, Ctrl+C copies the paths, and you can drag files out to another program. **File date** says *differs* when the best date isn't the file's own modified date, so dates found in the metadata stand out.
+
+**The buttons below** work on the selected files, or on every file listed when none is selected. **Copy to...**, **Move to...** and **Rename...** open a window where you can sort the files into folders and give them new names with [patterns](#patterns), such as `{date:yyyy-MM-dd HH.mm.ss} {place}`. It shows what happens to each file before anything is done. **Export CSV...** saves the list for Excel.
+
+**The map and preview** beside the list show where the listed files were taken and the selected photo, with its quality check. Click a dot to select its file.
+
+- **Map**, above the map, folds it away so the preview gets all the room.
+- The buttons under the photo rotate it (also R and L; the file isn't changed), move the map and preview to a window of their own, on your second screen when you have one, and show the photo full screen.
+- Full screen (also F11, or click the photo) browses the listed photos, or only the selected ones when there are several. ←/→ step, R/L rotate, Esc closes.
+- **Map and preview**, below the list, hides or shows it all.
 
 The map uses OpenStreetMap tiles, so it needs an internet connection and the Microsoft Edge WebView2 Runtime that comes with Windows 11.
 
-### Sort all your photos into folders by date, camera or place
+### Duplicates
 
-On **Export**, choose an output folder and a folder pattern, for example:
+![The Duplicates pane, with groups of photos that look alike](images/duplicates.png)
 
-| Pattern | Gives |
+Choose one of two ways to look, and **Find**.
+
+**Copies with the same** name, name without extension, size, date taken, camera or contents: tick what they must have in common. All but the last are found at once, but are only probable copies. To be certain, choose **Hash probable matches**, which reads the files in the groups found, stores a SHA-256 of each and then shows only those with the same **contents**.
+
+**Photos that look alike** finds resized, re-saved, lightly edited and burst copies, which no hash would match. The slider sets how different they may be, from the same fingerprint to 12 of its 64 bits. The fingerprint (*dHash*) records whether each cell of a tiny gray version of the photo is brighter than its neighbour. It compares light and dark areas, not what is in the photo, so at a loose setting unrelated photos can land in a group: look before deleting. It is made by a scan with **Image quality** on.
+
+**Only files matching the Files filters** is ticked at first: only files that fit the criteria on **Files** are compared with each other, and the groups follow when you change them.
+
+The photo marked **keep** in each group is the one suggested to stay. Among copies that is one without a problem, then the one with the earliest date, then the one with the shortest path; among look-alikes it is the largest. **Select extra copies** selects all the others, ready for **Delete selected** or **Move selected to...**. You are warned if no copy of a file would be left.
+
+Show the groups as **Thumbnails** or as a **List**. In thumbnails, Ctrl- or Shift-click selects several, Del deletes, and double-click or Enter compares a group full screen with the arrow keys.
+
+### Fix
+
+![The Fix pane, listing files whose dates differ from when they were taken](images/fix.png)
+
+Choose what to fix and **Preview**, which lists the files and what would change. The button next to it then does it, to the selected files or to all of them when none is selected.
+
+| Choice | What it does |
+|---|---|
+| Dates | Sets a file's created and modified dates to its [best date](#dates), for instance after a copy or download reset them. Tick **also files dated only by the file system** to include files without a date in their metadata: both dates are then set to the earlier of the two |
+| Extensions | Renames files whose contents don't fit their extension, such as a PNG or HEIC named .jpg, together with an XMP sidecar |
+| Invalid files | Finds photos and videos that are empty, unreadable or cut off, and deletes them. **Check JPEGs now** reads the JPEGs to the end to find the cut-off ones, unless the scan did |
+
+The contents of a file are never changed. The earlier dates and names are kept only in the **Log**, so save it if you may want them back. Tick **only files matching the Files filters** to look at just part of the database.
+
+### Export
+
+![The Export pane, showing where every photo will go](images/export.png)
+
+Copies (or moves) a whole library into an **Output folder**, in **Folders** made from a [pattern](#patterns):
+
+| Folders | Gives |
 |---|---|
 | `{yyyy}\{mm}` | `2021\03` |
 | `{yyyy}\{mm}\{dd}` | `2021\03\14` |
@@ -82,51 +143,81 @@ On **Export**, choose an output folder and a folder pattern, for example:
 | `{camera}\{contents}\{yyyy}\{mm}` | `Apple iPhone 12\heif\2021\03` |
 | `{country}\{region}\{place}\{yyyy}` | `Denmark\Midtjylland\Aarhus\2021` |
 
-**File names** gives the files new names with the same tokens; the extension is kept, and `{name}` alone keeps the names as they are:
+**File names** gives the files new names in the same way. The extension is kept, and `{name}` alone keeps the names as they are:
 
-| Pattern | Gives |
+| File names | Gives |
 |---|---|
 | `{date:yyyy-MM-dd HH.mm.ss}` | `2021-03-14 15.09.26.jpg` |
 | `[{location} - ]{name}` | `Aarhus, Midtjylland, Denmark - IMG_0412.jpg`, or `IMG_0412.jpg` for a photo without a location |
 | `{folder} - {name}` | `Summer holiday - IMG_0412.jpg` |
 
-Then pick which files: **Images** (the default), **Videos**, **Images and videos**, **Files matching the Files filters**, or **All files**. Choose whether the dates come from **the file date** (Explorer's Date modified, the default) or **the best date** (when the photo was taken).
+| Option | What it does |
+|---|---|
+| Dates from | The dates in the patterns: **the file date** (Explorer's Date modified) or **the best date** (when the photo was taken) |
+| Files | **Images**, **Videos**, **Images and videos**, **Files matching the Files filters** or **All files** |
+| Leave out online-only cloud files | On at first, since copying iCloud and OneDrive placeholders downloads them |
+| Move instead of copy | The files leave their folders. Those moved out of every scanned folder leave the database too |
+| Skip files exported before | Leaves out files that the output folder already has, with the same new name and size, so you can repeat an export and copy only what is new |
+| Skip duplicates among the files | Of files with identical contents, exports only the first, whatever their names. It has to read files of the same size, so **Preview** can take a while |
+| Give copies their best date | Sets the created and modified dates of the copies to when the photo was taken |
 
-**Preview** lists where every file would go, without writing anything; **Export** copies them (or moves them, with **Move instead of copy**). Files already in the output folder are left alone. Two options, which can be combined, leave files out: **Skip files exported before** leaves out files that the output folder already has (same new name and size), so an export can be repeated and copies only what is new; **Skip duplicates among the files** exports only the first of files with identical contents, whatever their names. Online-only iCloud/OneDrive files are left out by default, since copying them would download them. Files without a value go to a folder of their own, such as `nodate`, `nolocation` or `nocamera`.
+**Preview** lists where every file would go, without writing anything. **Export** then does it, after asking. If you changed something since the preview, the criteria on **Files** included, it plans again first and asks with the new number of files. Files already in the output folder are left alone.
 
-### Copy, move or rename a few files
+### Statistics
 
-On **Files**, select files (or none, for every file listed) and choose **Copy to...**, **Move to...** or **Rename...**. You can sort them into folders with a pattern and give them new names, such as `{date:yyyy-MM-dd HH.mm.ss} {place}`. Every operation shows its plan first.
+![The Statistics pane](images/statistics.png)
 
-### Find and remove duplicates
+An overview, and files by extension, contents, year, month, date source, place and camera, the largest files and folders, and problems. Choose one scanned folder at the top, or all of them. Double-click a place to list its files on **Files**, or a file or folder to show it in Explorer.
 
-On **Duplicates**, tick what copies have in common: name, name without extension, size, date taken, camera and/or contents, then **Find**. **Hash probable matches** computes SHA-256 only for files in a group, stores it, and with **contents** ticked narrows the groups to real copies. **Select extra copies** keeps the best one of each group (no problem first, then the earliest date, then the shortest path) and selects the rest, ready to delete to the Recycle Bin or move away. The criteria on **Files** apply here too: only files that fit them are compared with each other, and the groups follow when you change them. Untick **Only files matching the Files filters** to compare every file.
+### SQL
 
-**Photos that look alike** finds resized, re-saved, lightly edited and burst copies that no hash would match. While scanning, **Image quality** also stores each photo's *dHash*: a 64-bit fingerprint saying, for a 9 × 8 gray miniature, whether each cell is brighter than its right neighbour. Photos that look the same differ in only a few bits; the slider sets how many may differ, from 0 (the same fingerprint) to 12. Each group is gathered around its largest photo, which is marked **keep**, so photos that only resemble a neighbour can't be chained together. The fingerprint compares light and dark areas, not content: at a loose setting, unrelated photos with similar composition can land in a group, so look before deleting. Photos scanned before this existed get their fingerprint at the next scan.
+![The SQL pane](images/sql.png)
 
-Groups are shown as **Thumbnails** (a heading per group, each photo with its size, date and quality problems) or as a **List**. Ctrl- or Shift-click to select several, **Del** to delete, and double-click or Enter to compare a group full screen with the arrow keys.
+Your own queries on the database, run with Ctrl+Enter. The drop-down has examples to start from, and [The database](#the-database) lists the tables. Queries are read-only, so they can't damage anything.
 
-### Fix wrong dates, wrong extensions and broken files
+### Log
 
-On **Fix**, choose what to fix and **Preview** to list the files and what would change, then **Apply** to the selected files (or every file listed):
+![The Log pane](images/log.png)
 
-- **Dates**: set the created and modified dates of files to the date taken from their metadata. Handy after a copy or download reset them.
-- **Extensions**: rename files whose contents don't fit their extension (a PNG or HEIC named .jpg, say), XMP sidecars included.
-- **Invalid files**: list and delete empty, unreadable and cut-off photos and videos. **Check JPEGs now** reads JPEGs to the end to find the cut-off ones.
+Every scan, and every file changed, moved, renamed or deleted in this session, with the old and new values. It is gone when you close the app: **Save...** keeps it as a text file.
 
-Tick **only files matching the Files filters** to fix just part of the database.
+### Places
 
-### See what is on a drive
+![The Places pane](images/places.png)
 
-**Statistics** has an overview, and files by kind, extension, contents, year, month, date source, place and camera, the largest files and folders, and problems. Double-click a place to list its files, or a file or folder to show it in Explorer.
+Turns GPS positions into names, such as *Aarhus, Midtjylland, Denmark*, from [GeoNames](https://www.geonames.org) files. The lookup happens on your own PC. You need to do this only once:
 
-### Ask your own questions
+1. **Download from GeoNames...** gets the files: about 12 MB for every town of 1,000+ inhabitants worldwide. You can add whole countries, for every village and hill there.
+2. **Load index**. The first time it is built, in about 2 seconds; later the saved one is read. With **Load at start** the app does it for you.
+3. Scan with **Add places** on, or choose **Add missing places** for files that are already in the database.
 
-**SQL** runs your own read-only queries on the database, with examples to start from. See [The database](#the-database) for the tables.
+| Button or option | What it does |
+|---|---|
+| Add files..., Add folder..., Remove | Use GeoNames files you already have; the list shows the sources in priority order |
+| Rebuild index | Builds the index again from the files |
+| Nearest populated place | Uses towns and villages. Without it, the nearest of anything: a hill, a lake, a church |
+| Redo all places | Looks up every position again, for instance after adding a country |
 
-### Keep a record
+### Scan
 
-**Log** lists every file changed, moved, renamed or deleted in this session, with the old and new values. **Save...** keeps it as a text file.
+![The Scan pane](images/scan.png)
+
+Choose a **Folder** (**Browse...**, type it, or drop it anywhere on the page) and **Scan**. The app opens here the first time. Scanning again reads only the files whose size or modified date changed, and drops those that are gone. If a folder can't be read this time, what the database has of it is kept.
+
+**Database** is where the result goes: `ImageManager.db` in the folder itself. Choosing the folder again opens it, and moving, renaming or copying the folder takes the database along: the paths in it are updated when you open it at the new place. For a folder that can't be written to, or to keep several folders in one database, type or **Choose...** another place; it is remembered for the folder. **In the folder** goes back to the default. A new database is made only when you click **Scan**.
+
+| Option | What it does |
+|---|---|
+| Parallel reads | How many files are read at once. **Auto** asks Windows about the drive: 8 for SSDs and USB disks, 4 for spinning disks |
+| Add places | Looks up the place of every GPS position (needs the index from **Places**). Without it positions are still stored, and **Places** can add the names later |
+| Hidden and system files | On at first. Includes files and folders marked hidden or system |
+| Image quality | On at first. Decodes every photo (JPEG, HEIC, WebP, TIFF) to measure its sharpness, brightness and contrast, and flags blurry, soft, dark, bright, low-contrast, blank and damaged ones. Also makes the fingerprint for **Photos that look alike**. It reads the whole photo, so a scan takes longer; a rescan also reads unchanged photos that have no quality yet. The limits are strict on purpose: fog, night shots and soft backgrounds can be flagged without being faulty |
+| Check JPEGs are complete | Reads JPEGs to the end to find cut-off ones. Slower; **Fix** can also do it later |
+| Store all tags | Also keeps every raw tag found, as name/value rows. Makes the database much larger |
+| Read cloud files | Also opens OneDrive, iCloud and Dropbox placeholders. **This makes the provider download them.** Off at first: placeholders still get their name, size and dates, but aren't previewed |
+| Full rescan | Reads every file again, not only the changed ones |
+
+**Folders in the database** lists what has been scanned. **Rescan** brings the selected folder up to date, and **Remove from database** forgets it; its files stay where they are.
 
 ## Reference
 
@@ -148,18 +239,6 @@ A part in square brackets is left out when a token in it has no value: `[{place}
 ### Dates
 
 Each photo or video gets one best date: the earliest plausible date from its EXIF, GPS, IPTC, XMP or QuickTime metadata. Placeholder dates such as 1970-01-01, dates before 1800 and dates in the future don't count. A file with no metadata date falls back to its own created or modified date. Every date found is kept in `file_dates`.
-
-### Scan options
-
-| Option | What it does |
-|---|---|
-| Add places | Looks up the GeoNames place of every GPS position while scanning (needs the index loaded). Without an index, positions are still stored; **Add missing places** on **Places** does it later. |
-| Parallel reads | How many files are read at once. **Auto** asks Windows about the drive: 8 for SSDs and USB disks, 4 for spinning disks. |
-| Image quality | On by default. Decodes every photo (JPEG, HEIC, WebP, TIFF) to measure its sharpness, brightness and contrast, and flags blurry, soft, dark, bright, low-contrast, blank and damaged ones. It also stores the fingerprint that **Photos that look alike** on **Duplicates** uses. The **Files** tab shows them in the **Quality**, **Sharpness**, **Brightness** and **Contrast** columns, and **Only poor quality** lists the flagged ones. It reads the whole photo, so a scan takes longer; with it on, a rescan also reads unchanged photos that have no quality yet. The limits are strict on purpose: fog, night shots and soft backgrounds can be flagged without being faulty. |
-| Check JPEGs are complete | Reads JPEGs to the end to find cut-off ones. Slower; can also be done later from **Fix**. |
-| Store all tags | Also keeps every raw tag found, as name/value rows. |
-| Read cloud files | Also opens OneDrive/iCloud/Dropbox placeholders. **This makes the provider download them.** Off by default: placeholders still get their name, size and dates, but aren't previewed. |
-| Full rescan | Reads every file again, not only the changed ones. |
 
 ## Where things are kept
 

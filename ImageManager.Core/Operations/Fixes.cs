@@ -30,10 +30,12 @@ public static class Fixes
     /// Files whose created or modified date differs from their best date. By default only files whose best date
     /// comes from their metadata: for the others the best date is just the earlier of their own two dates.
     /// </summary>
-    public static List<DateFix> FindDateFixes(string databasePath, FileFilter? filter = null, bool includeFileDated = false)
+    public static List<DateFix> FindDateFixes(string databasePath, FileFilter? filter = null, bool includeFileDated = false,
+        CancellationToken cancellationToken = default)
     {
         var where = includeFileDated ? "" : $"best_date_source NOT IN ('{PhotoDate.FileCreatedSource}', '{PhotoDate.FileModifiedSource}')";
-        var (rows, _) = FileQuery.Find(databasePath, (filter ?? new FileFilter()) with { Where = Combine(filter?.Where, where) }, int.MaxValue);
+        var (rows, _) = FileQuery.Find(databasePath, (filter ?? new FileFilter()) with { Where = Combine(filter?.Where, where) }, int.MaxValue,
+            cancellationToken: cancellationToken);
         var list = new List<DateFix>();
         foreach (var row in rows)
         {
@@ -101,13 +103,13 @@ public static class Fixes
     // ---------------------------------------------------------------- extensions
 
     /// <summary>Files whose first bytes say they are something their extension doesn't fit, as recorded by the scan.</summary>
-    public static List<ExtensionFix> FindExtensionFixes(string databasePath, FileFilter? filter = null)
+    public static List<ExtensionFix> FindExtensionFixes(string databasePath, FileFilter? filter = null, CancellationToken cancellationToken = default)
     {
         var checkedList = string.Join(", ", FileContent.CheckedExtensions.Select(e => $"'{e}'"));
         var (rows, _) = FileQuery.Find(databasePath, (filter ?? new FileFilter()) with
         {
             Where = Combine(filter?.Where, $"content_type IS NOT NULL AND content_type NOT IN ('unknown', 'empty') AND extension IN ({checkedList})"),
-        }, int.MaxValue);
+        }, int.MaxValue, cancellationToken: cancellationToken);
         return rows
             .Select(r => FileContent.BetterExtension(r.Extension, FileContent.ParseTypeName(r.ContentType)) is { } better ? new ExtensionFix(r, better) : null)
             .OfType<ExtensionFix>()
@@ -146,8 +148,9 @@ public static class Fixes
     // ---------------------------------------------------------------- invalid files
 
     /// <summary>Files the scan found can't be photos or videos: empty, not any known image or video, or a JPEG cut off.</summary>
-    public static List<FileRow> FindInvalid(string databasePath, FileFilter? filter = null) =>
-        FileQuery.Find(databasePath, (filter ?? new FileFilter()) with { ProblemsOnly = true }, int.MaxValue).Rows;
+    public static List<FileRow> FindInvalid(string databasePath, FileFilter? filter = null, CancellationToken cancellationToken = default) =>
+        FileQuery.Find(databasePath, (filter ?? new FileFilter()) with { ProblemsOnly = true }, int.MaxValue,
+            cancellationToken: cancellationToken).Rows;
 
     /// <summary>How many JPEGs haven't been read to the end yet.</summary>
     public static long UncheckedJpegs(string databasePath)

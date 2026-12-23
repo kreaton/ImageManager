@@ -36,6 +36,9 @@ public sealed record ScanOptions(string Root, string DatabasePath)
 
     /// <summary>When set, the GPS position of every photo and video read gets its place while it is stored.</summary>
     public IPlaceLocator? Locator { get; init; }
+
+    /// <summary>How many files can wait between the steps of a scan.</summary>
+    internal int QueueSize { get; init; } = 4000;
 }
 
 /// <summary>A snapshot of a running scan. Counters only grow.</summary>
@@ -65,7 +68,11 @@ public sealed record ScanResult(
     int Parallelism,
     string DriveDescription,
     bool Cancelled,
-    TimeSpan Elapsed);
+    TimeSpan Elapsed)
+{
+    /// <summary>Folders that couldn't be listed (access denied, drive gone). What the database has of them is kept.</summary>
+    public int UnreadFolders { get; init; }
+}
 
 /// <summary>One file found on disk, with what the enumeration already knows about it.</summary>
 internal sealed record FoundFile(

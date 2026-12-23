@@ -55,7 +55,7 @@ public partial class MainWindow : Window
             LoadDatabase(create: false);
             // Nothing scanned yet: start where the scanning is.
             if (RootsGrid.ItemsSource is System.Collections.ICollection { Count: 0 })
-                Tabs.SelectedItem = Tabs.Items.OfType<TabItem>().First(t => (string)t.Header == "Scan");
+                SelectTab("Scan");
             if (_settings.LoadGeoIndexAtStart)
                 await LoadGeoIndexAsync(force: false, quiet: true);
         };
@@ -86,9 +86,11 @@ public partial class MainWindow : Window
         };
     }
 
+    private void SelectTab(string header) => Tabs.SelectedItem = Tabs.Items.OfType<TabItem>().First(t => (string)t.Header == header);
+
     private void OnDatabaseButton(object sender, RoutedEventArgs e)
     {
-        Tabs.SelectedItem = Tabs.Items.OfType<TabItem>().First(t => (string)t.Header == "Scan");
+        SelectTab("Scan");
         // The tab's content is only there after a layout.
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
         {
@@ -239,7 +241,7 @@ public partial class MainWindow : Window
         FixGrid.ItemsSource = null;
         FixStatus.Text = "";
         _exportPlan = [];
-        _exportPlanStale = true;
+        _exportPlanFor = null;
         ExportGrid.ItemsSource = null;
         ExportStatus.Text = "";
         SqlGrid.ItemsSource = null;
@@ -253,6 +255,7 @@ public partial class MainWindow : Window
     /// <summary>Call after anything changed the database: views reload when next shown.</summary>
     private void DatabaseChanged()
     {
+        _exportPlanFor = null;
         LoadRoots();
         ShowDatabaseState();
         LoadFilterValues();
@@ -276,6 +279,8 @@ public partial class MainWindow : Window
             LoadStatisticsTab();
         if (Tabs.SelectedItem is TabItem { Header: "Duplicates" })
             RefreshDuplicates();
+        if (Tabs.SelectedItem is TabItem { Header: "Export" })
+            ShowExportChanged();
         if (Tabs.SelectedItem is TabItem { Header: "Places" })
             UpdateGeoStatus();
         if (Tabs.SelectedItem is TabItem { Header: "Files" })
@@ -496,7 +501,8 @@ public partial class MainWindow : Window
             OpenFile(row.Path);
     }
 
-    private void OnGridKeyDown(object sender, KeyEventArgs e)
+    /// <summary>Del deletes and Enter opens. On the preview event, since the grid takes both keys for itself on KeyDown.</summary>
+    private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (sender is not DataGrid grid)
             return;
@@ -504,7 +510,9 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             var rows = grid.SelectedItems.OfType<FileRow>().ToList();
-            if (rows.Count > 0)
+            if (grid == DuplicatesGrid)
+                DeleteSelectedDuplicates(); // warns when no copy would be left
+            else if (rows.Count > 0)
                 _ = DeleteRows(rows);
         }
         else if (e.Key == Key.Enter && RowOf(grid.SelectedItem) is { } row)

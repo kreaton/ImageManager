@@ -135,16 +135,21 @@ public static class FileQuery
 
     /// <summary>The files matching the filter, at most <paramref name="limit"/>, and how many match in all.</summary>
     public static (List<FileRow> Rows, long Total) Find(string databasePath, FileFilter filter, int limit = 100_000,
-        string orderBy = "f.path")
+        string orderBy = "f.path", CancellationToken cancellationToken = default)
     {
         using var connection = Schema.OpenReadOnly(databasePath);
         using var command = connection.CreateCommand();
         var where = BuildWhere(filter, command);
         command.CommandText = $"SELECT COUNT(*) FROM files f LEFT JOIN image_meta i ON i.file_id = f.id " +
                               $"LEFT JOIN media_meta m ON m.file_id = f.id LEFT JOIN locations l ON l.file_id = f.id {where}";
-        var total = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-        command.CommandText = $"{Select} {where} ORDER BY {orderBy} LIMIT {limit}";
-        return (Read(command), total);
+        var found = Schema.Interruptible(connection, cancellationToken, () =>
+        {
+            var total = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+            command.CommandText = $"{Select} {where} ORDER BY {orderBy} LIMIT {limit}";
+            return (Read(command), total);
+        });
+        cancellationToken.ThrowIfCancellationRequested();
+        return found;
     }
 
     /// <summary>The files with these ids, in the order given.</summary>

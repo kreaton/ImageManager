@@ -295,7 +295,7 @@
                             <ColumnDefinition x:Name="FilesSplitterColumn" Width="Auto" />
                             <ColumnDefinition x:Name="FilesPanelColumn" Width="460" MinWidth="0" />
                         </Grid.ColumnDefinitions>
-                        <DataGrid x:Name="FilesGrid" MouseDoubleClick="OnGridDoubleClick" KeyDown="OnGridKeyDown" PreviewKeyDown="OnFilesPreviewKeyDown"
+                        <DataGrid x:Name="FilesGrid" MouseDoubleClick="OnGridDoubleClick" PreviewKeyDown="OnFilesPreviewKeyDown"
                                   SelectionChanged="OnFilesSelectionChanged" PreviewMouseLeftButtonDown="OnFilesMouseDown"
                                   PreviewMouseLeftButtonUp="OnFilesMouseUp" PreviewMouseMove="OnFilesMouseMove" />
                         <GridSplitter x:Name="FilesSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" />
@@ -388,7 +388,7 @@
                         <TextBlock Style="{StaticResource Hint}" Margin="8,0,0,0" Text="Double-click a photo to compare its group full screen; Ctrl- or Shift-click to select several." />
                     </WrapPanel>
                     <Grid>
-                        <DataGrid x:Name="DuplicatesGrid" MouseDoubleClick="OnGridDoubleClick" KeyDown="OnGridKeyDown" Visibility="Collapsed" />
+                        <DataGrid x:Name="DuplicatesGrid" MouseDoubleClick="OnGridDoubleClick" PreviewKeyDown="OnGridPreviewKeyDown" Visibility="Collapsed" />
                         <!-- The groups are only headings; the photos inside them are what can be selected -->
                         <ListBox x:Name="DuplicateGroups" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="Duplicate groups"

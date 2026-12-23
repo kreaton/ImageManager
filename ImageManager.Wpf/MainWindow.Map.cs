@@ -148,6 +148,8 @@ public partial class MainWindow
             e.Handled = true; // before the grid copies the cell text itself
             CopySelectedPaths();
         }
+        else
+            OnGridPreviewKeyDown(sender, e);
     }
 
     /// <summary>

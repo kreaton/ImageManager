@@ -64,14 +64,19 @@ public partial class MainWindow
         var dates = FixDates.IsChecked == true;
         var extensions = FixExtensions.IsChecked == true;
         System.Collections.IList? items = null;
-        if (!await RunBusy("Looking...", async _ => items = await Task.Run<System.Collections.IList>(() =>
-                dates ? Fixes.FindDateFixes(database, filter, fileDated)
-                : extensions ? Fixes.FindExtensionFixes(database, filter)
-                : Fixes.FindInvalid(database, filter))))
+        long unread = 0;
+        if (!await RunBusy("Looking...", async token => items = await Task.Run<System.Collections.IList>(() =>
+            {
+                if (dates)
+                    return Fixes.FindDateFixes(database, filter, fileDated, token);
+                if (extensions)
+                    return Fixes.FindExtensionFixes(database, filter, token);
+                unread = Fixes.UncheckedJpegs(database);
+                return Fixes.FindInvalid(database, filter, token);
+            })))
             return;
         FixGrid.ItemsSource = items;
-        var unchecked_ = !dates && !extensions ? Fixes.UncheckedJpegs(database) : 0;
-        FixStatus.Text = $"{items!.Count:N0} files" + (unchecked_ > 0 ? $" · {unchecked_:N0} JPEGs haven't been read to the end yet" : "");
+        FixStatus.Text = $"{items!.Count:N0} files" + (unread > 0 ? $" · {unread:N0} JPEGs haven't been read to the end yet" : "");
         Status("");
     }
 
@@ -82,7 +87,7 @@ public partial class MainWindow
         var parallelism = Parallelism > 0 ? Parallelism : 4;
         var incomplete = 0;
         var progress = FileProgress("Reading JPEGs:");
-        if (await RunBusy("Reading JPEGs...", async token => incomplete = await Fixes.CheckJpegsAsync(database, cloud, parallelism, progress, token)))
+        if (await RunBusy("Reading JPEGs...", async token => incomplete = await Task.Run(() => Fixes.CheckJpegsAsync(database, cloud, parallelism, progress, token))))
             Status($"{incomplete:N0} incomplete JPEGs found.");
         DatabaseChanged();
         OnFindFixes(sender, e);

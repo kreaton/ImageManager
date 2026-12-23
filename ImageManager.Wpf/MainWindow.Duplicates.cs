@@ -161,7 +161,8 @@ public partial class MainWindow
                 DuplicatesStatus.Text = "Tick at least one thing duplicates must share.";
                 return;
             }
-            if (!await RunBusy("Finding duplicates...", async _ => groups = await Task.Run(() => Duplicates.Find(database, keys, filter))))
+            if (!await RunBusy("Finding duplicates...", async token => groups = await Task.Run(() =>
+                    Duplicates.Find(database, keys, filter, cancellationToken: token))))
                 return;
             ShowDuplicates(groups!, lookAlike: false, 0);
         }
@@ -232,7 +233,7 @@ public partial class MainWindow
         var hashed = 0;
         var progress = FileProgress("Hashing");
         if (!await RunBusy("Finding the files to hash...", async token =>
-                hashed = await Duplicates.HashCandidatesAsync(database, keys, filter, cloud, parallelism, progress, token)))
+                hashed = await Task.Run(() => Duplicates.HashCandidatesAsync(database, keys, filter, cloud, parallelism, progress, token))))
             return;
         Status($"Hashed {hashed:N0} files. Tick \"contents (hash)\" and Find to see the proven duplicates.");
         DupContent.IsChecked = true;

@@ -295,6 +295,24 @@ public static class Schema
         return connection;
     }
 
+    /// <summary>
+    /// Runs a query that can take long, and stops it when cancelled, which SQLite doesn't do by itself. An interrupted
+    /// change is undone.
+    /// </summary>
+    internal static T Interruptible<T>(SqliteConnection connection, CancellationToken cancellationToken, Func<T> query)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var registration = cancellationToken.Register(() => SQLitePCL.raw.sqlite3_interrupt(connection.Handle));
+        try
+        {
+            return query();
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == SQLitePCL.raw.SQLITE_INTERRUPT)
+        {
+            throw new OperationCanceledException("Cancelled.", ex, cancellationToken);
+        }
+    }
+
     internal static int Execute(SqliteConnection connection, string sql, SqliteTransaction? transaction = null,
         params (string Name, object? Value)[] parameters)
     {

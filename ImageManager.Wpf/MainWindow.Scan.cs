@@ -217,7 +217,8 @@ public partial class MainWindow
                 $"{(r.Cancelled ? "Cancelled" : "Scanned")} {folder} in {r.Elapsed:hh\\:mm\\:ss} with {r.Parallelism} parallel reads ({r.DriveDescription}): " +
                 $"{r.Seen:N0} files, {Format.Bytes(r.BytesTotal)} · {r.Added:N0} added, {r.Updated:N0} updated, {r.Unchanged:N0} unchanged, {r.Removed:N0} removed" +
                 (options.Locator is not null ? $", {r.Located:N0} places added" : "") +
-                (r.Errors > 0 ? $" · {r.Errors:N0} errors (Statistics → Problems)" : "");
+                (r.Errors - r.UnreadFolders is > 0 and var errors ? $" · {errors:N0} errors (Statistics → Problems)" : "") +
+                (r.UnreadFolders > 0 ? $" · {r.UnreadFolders:N0} folders couldn't be read: what the database has of them is kept" : "");
             Status(summary);
             Log([], summary);
         }
@@ -303,7 +304,7 @@ public partial class MainWindow
             return;
         var database = _loadedDatabase;
         long removed = 0;
-        if (await RunBusy("Removing...", async _ => removed = await Task.Run(() => Scanner.RemoveRoot(database, root.Path))))
+        if (await RunBusy("Removing...", async token => removed = await Task.Run(() => Scanner.RemoveRoot(database, root.Path, token))))
             Status($"Removed {root.Path} ({removed:N0} files) from the database.");
         DatabaseChanged();
     }

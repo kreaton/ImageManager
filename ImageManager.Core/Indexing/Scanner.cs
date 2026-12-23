@@ -11,7 +11,7 @@ namespace ImageManager.Core;
 /// <see cref="ScanOptions.Parallelism"/> workers read metadata, and one writer puts the results in the
 /// database in batched transactions (SQLite has a single writer anyway).
 /// A rescan of the same folder only reads files whose size or modified date changed, and removes the
-/// rows of files that are gone. When <see cref="ScanOptions.Locator"/> is set, every GPS position read gets its
+/// rows of files that are gone; those in folders that can't be read this time are kept. When <see cref="ScanOptions.Locator"/> is set, every GPS position read gets its
 /// place while the file is stored. Nothing here depends on the UI, so a future folder watcher or service can call
 /// <see cref="RunAsync"/> the same way to keep a database up to date.
 /// </summary>
@@ -45,6 +45,10 @@ public static class Scanner
             databasePath, databasePath + "-wal", databasePath + "-shm", databasePath + "-journal",
         };
 
+        // Stops every step: when the caller cancels, and when a step fails, or the others would wait for it forever.
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var stop = stopping.Token;
+
         using var reporting = new CancellationTokenSource();
         var phase = ScanPhase.Scanning;
         ScanProgress Snapshot() => new(phase, counters.Found, counters.Processed, counters.Unchanged, counters.Errors,
@@ -62,19 +66,33 @@ public static class Scanner
             }
         });
 
-        var work = Channel.CreateBounded<FoundFile>(new BoundedChannelOptions(4000) { SingleWriter = true });
-        var results = Channel.CreateBounded<ProcessedFile>(new BoundedChannelOptions(4000) { SingleReader = true });
+        var work = Channel.CreateBounded<FoundFile>(new BoundedChannelOptions(options.QueueSize) { SingleWriter = true });
+        var results = Channel.CreateBounded<ProcessedFile>(new BoundedChannelOptions(options.QueueSize) { SingleReader = true });
 
-        var writer = Task.Run(() => WriteResults(connection, rootId, results.Reader, counters));
+        async Task StopOthersOnFailure(Func<Task> step)
+        {
+            try
+            {
+                await step();
+            }
+            catch
+            {
+                stopping.Cancel();
+                throw;
+            }
+        }
+
+        var writer = Task.Run(() => StopOthersOnFailure(() => WriteResults(connection, rootId, results.Reader, counters)));
 
         var cancelled = false;
+        var unread = new List<string>();
         var enumerator = Task.Run(async () =>
         {
             try
             {
-                foreach (var file in Enumerate(root, options.IncludeHidden, counters))
+                foreach (var file in Enumerate(root, options.IncludeHidden, counters, unread))
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
+                    stop.ThrowIfCancellationRequested();
                     if (skip.Contains(file.Path) || DatabaseLocation.IsDatabaseFile(file.Name))
                         continue;
                     counters.AddFound(file.Size);
@@ -90,17 +108,17 @@ public static class Scanner
                             continue;
                         }
                     }
-                    await work.Writer.WriteAsync(file with { ExistingId = existingId }, cancellationToken);
+                    await work.Writer.WriteAsync(file with { ExistingId = existingId }, stop);
                 }
             }
             finally
             {
                 work.Writer.Complete();
             }
-        }, cancellationToken);
+        });
 
-        var workers = Parallel.ForEachAsync(work.Reader.ReadAllAsync(cancellationToken),
-            new ParallelOptions { MaxDegreeOfParallelism = parallelism, CancellationToken = cancellationToken },
+        var workers = StopOthersOnFailure(() => Parallel.ForEachAsync(work.Reader.ReadAllAsync(stop),
+            new ParallelOptions { MaxDegreeOfParallelism = parallelism, CancellationToken = stop },
             async (file, token) =>
             {
                 counters.Current = file.Path;
@@ -114,41 +132,50 @@ public static class Scanner
                         counters.AddLocated();
                 }
                 await results.Writer.WriteAsync(processed, token);
-            });
+            }));
 
+        ScanResult result;
         try
         {
-            await Task.WhenAll(enumerator, workers);
-        }
-        catch (OperationCanceledException)
-        {
-            cancelled = true;
+            try
+            {
+                await Task.WhenAll(enumerator, workers);
+            }
+            catch (OperationCanceledException)
+            {
+                cancelled = true;
+            }
+            finally
+            {
+                results.Writer.TryComplete();
+                // The writer is never cancelled: what has been read is kept. If it is what failed, this throws its error.
+                await writer;
+            }
+
+            long removed = 0;
+            phase = ScanPhase.Finishing;
+            if (!cancelled)
+                removed = RemoveMissing(connection, existing.Where(e => !IsInAny(e.Key, unread)).Select(e => e.Value.Id));
+
+            result = new ScanResult(scanId, counters.Found, counters.Added, counters.Updated, counters.Unchanged, removed,
+                counters.Located, counters.Errors, counters.Bytes, parallelism, drive.Description, cancelled, clock.Elapsed)
+            {
+                UnreadFolders = unread.Count,
+            };
+            FinishScan(connection, scanId, rootId, result);
+            phase = ScanPhase.Done;
         }
         finally
         {
-            results.Writer.TryComplete();
+            reporting.Cancel();
+            await reporter;
         }
-        // The writer is never cancelled: what has been read is kept.
-        await writer;
-
-        long removed = 0;
-        if (!cancelled)
-        {
-            phase = ScanPhase.Finishing;
-            removed = RemoveMissing(connection, existing.Values.Select(v => v.Id));
-        }
-
-        phase = ScanPhase.Finishing;
-        var result = new ScanResult(scanId, counters.Found, counters.Added, counters.Updated, counters.Unchanged, removed,
-            counters.Located, counters.Errors, counters.Bytes, parallelism, drive.Description, cancelled, clock.Elapsed);
-        FinishScan(connection, scanId, rootId, result);
-
-        phase = ScanPhase.Done;
-        reporting.Cancel();
-        await reporter;
         progress?.Report(Snapshot());
         return result;
     }
+
+    private static bool IsInAny(string path, List<string> folders) =>
+        folders.Any(f => path.StartsWith(Path.TrimEndingDirectorySeparator(f) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>"D:\Photos\" → "D:\Photos"; a drive root keeps its backslash.</summary>
     public static string NormalizeRoot(string folder)
@@ -159,39 +186,62 @@ public static class Scanner
     }
 
     /// <summary>Forgets a scanned folder: its files' rows go, the files themselves stay where they are.</summary>
-    public static long RemoveRoot(string databasePath, string root)
+    public static long RemoveRoot(string databasePath, string root, CancellationToken cancellationToken = default)
     {
         using var connection = Schema.Open(databasePath);
         var files = Convert.ToInt64(Schema.Scalar(connection,
             "SELECT COUNT(*) FROM files WHERE root_id = (SELECT id FROM roots WHERE path = @path)", ("@path", NormalizeRoot(root))));
-        Schema.Execute(connection, "DELETE FROM roots WHERE path = @path", null, ("@path", NormalizeRoot(root)));
+        Schema.Interruptible(connection, cancellationToken, () =>
+            Schema.Execute(connection, "DELETE FROM roots WHERE path = @path", null, ("@path", NormalizeRoot(root))));
         return files;
     }
 
     // ---------------------------------------------------------------- walking the folders
 
-    private static IEnumerable<FoundFile> Enumerate(string root, bool includeHidden, Counters counters)
+    /// <summary>
+    /// The files in a folder and everything below it. Folders are listed one at a time, so that those that can't be
+    /// listed are known: they are counted, added to <paramref name="unread"/> and skipped.
+    /// </summary>
+    private static IEnumerable<FoundFile> Enumerate(string root, bool includeHidden, Counters counters, List<string> unread)
     {
         var options = new EnumerationOptions
         {
-            RecurseSubdirectories = true,
+            RecurseSubdirectories = false,
             IgnoreInaccessible = false,
             ReturnSpecialDirectories = false,
             AttributesToSkip = includeHidden ? 0 : FileAttributes.Hidden | FileAttributes.System,
         };
         // A drive root's own "System Volume Information" and similar are hidden+system; with
         // IncludeHidden they are tried and counted as inaccessible when access is denied.
-        return new FileEnumerator(root, options, counters);
+        var folders = new Queue<string>([root]);
+        while (folders.TryDequeue(out var folder))
+        {
+            using var files = new FileEnumerator(folder, options, folders);
+            while (files.MoveNext())
+                yield return files.Current;
+            if (!files.Failed)
+                continue;
+            counters.AddError();
+            unread.Add(folder);
+        }
     }
 
-    private sealed class FileEnumerator(string root, EnumerationOptions options, Counters counters)
-        : FileSystemEnumerator<FoundFile>(root, options), IEnumerable<FoundFile>
+    /// <summary>The files in one folder. The folders in it are added to <paramref name="folders"/>.</summary>
+    private sealed class FileEnumerator(string folder, EnumerationOptions options, Queue<string> folders)
+        : FileSystemEnumerator<FoundFile>(folder, options)
     {
-        protected override bool ShouldIncludeEntry(ref FileSystemEntry entry) => !entry.IsDirectory;
+        /// <summary>The folder couldn't be listed, or not to the end (access denied, gone).</summary>
+        public bool Failed { get; private set; }
 
-        // Junctions and symbolic links to folders could loop or leave the tree, so they aren't followed.
-        protected override bool ShouldRecurseIntoEntry(ref FileSystemEntry entry) =>
-            (entry.Attributes & FileAttributes.ReparsePoint) == 0;
+        protected override bool ShouldIncludeEntry(ref FileSystemEntry entry)
+        {
+            if (!entry.IsDirectory)
+                return true;
+            // Junctions and symbolic links to folders could loop or leave the tree, so they aren't followed.
+            if ((entry.Attributes & FileAttributes.ReparsePoint) == 0)
+                folders.Enqueue(entry.ToFullPath());
+            return false;
+        }
 
         protected override FoundFile TransformEntry(ref FileSystemEntry entry) => new(
             entry.ToFullPath(),
@@ -204,15 +254,12 @@ public static class Scanner
             entry.Attributes,
             null);
 
-        /// <summary>Folders that can't be listed (access denied, gone) are counted and skipped.</summary>
+        // Called from the base constructor too, when the folder can't be opened.
         protected override bool ContinueOnError(int error)
         {
-            counters.AddError();
+            Failed = true;
             return true;
         }
-
-        public IEnumerator<FoundFile> GetEnumerator() => this;
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => this;
     }
 
     // ---------------------------------------------------------------- database
