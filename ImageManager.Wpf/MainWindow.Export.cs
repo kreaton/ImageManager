@@ -72,7 +72,7 @@ public partial class MainWindow
     {
         if (!HasDatabase)
         {
-            ExportStatus.Text = "Choose a database first.";
+            ExportStatus.Text = "There is no database open: choose a folder on the Scan tab first.";
             return false;
         }
         var target = ExportFolderText;
@@ -117,6 +117,8 @@ public partial class MainWindow
                     PlanWindow.SkipNote(p.Skip))).ToList();
                 return (planned, preview, cloudCount);
             });
+            if (database != _loadedDatabase)
+                return false; // another one was opened meanwhile
             _exportPlan = plan;
             _exportPlanStale = false;
             ExportGrid.ItemsSource = files;

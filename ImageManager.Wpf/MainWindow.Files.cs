@@ -116,6 +116,8 @@ public partial class MainWindow
         try
         {
             var (rows, total) = await Task.Run(() => FileQuery.Find(database, filter, MaxListed));
+            if (database != _loadedDatabase)
+                return; // another one was opened meanwhile
             FilesGrid.ItemsSource = rows;
             ShowFilesOnMap(fit: true);
             ShowPreview(null);

@@ -10,12 +10,20 @@ namespace ImageManager.Wpf;
 
 public partial class MainWindow
 {
+    /// <summary>The folder the database was last looked up for.</summary>
+    private string _chosenFolder = "";
+
     private void InitScan()
     {
         foreach (var folder in _settings.RecentFolders)
             FolderBox.Items.Add(folder);
         if (_settings.RecentFolders.Count > 0)
             FolderBox.Text = _settings.RecentFolders[0];
+        // Start with the database of the last time; without one, look for the folder's.
+        if (DatabasePath.Length > 0)
+            _chosenFolder = FolderText;
+        else
+            ChooseFolder(load: false);
         ParallelBox.SelectedItem = ParallelBox.Items.Cast<ComboBoxItem>()
             .FirstOrDefault(i => (string)i.Tag == _settings.Parallelism.ToString(CultureInfo.InvariantCulture)) ?? ParallelBox.Items[0];
         HiddenBox.IsChecked = _settings.IncludeHidden;
@@ -48,7 +56,89 @@ public partial class MainWindow
         if (Directory.Exists(FolderText))
             dialog.InitialDirectory = FolderText;
         if (dialog.ShowDialog(this) == true)
-            FolderBox.Text = dialog.FolderName;
+            ChooseFolder(dialog.FolderName);
+    }
+
+    // Not while typing: "D:\" on the way to "D:\Photos" isn't chosen.
+    private void OnFolderLostFocus(object sender, RoutedEventArgs e) => ChooseFolder();
+
+    private void OnFolderDropDownClosed(object? sender, EventArgs e) => ChooseFolder();
+
+    private void OnFolderKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+            ChooseFolder();
+    }
+
+    private void OnScanDragOver(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop))
+            return; // text into a box
+        e.Effects = DroppedFolder(e) is null ? DragDropEffects.None
+            : e.AllowedEffects.HasFlag(DragDropEffects.Link) ? DragDropEffects.Link : DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    private void OnScanDrop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop))
+            return;
+        e.Handled = true;
+        if (DroppedFolder(e) is { } folder)
+            ChooseFolder(folder);
+    }
+
+    /// <summary>The first thing dropped: a folder, or the folder a file is in.</summary>
+    private static string? DroppedFolder(DragEventArgs e) =>
+        e.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } paths ? null
+        : Directory.Exists(paths[0]) ? paths[0]
+        : Path.GetDirectoryName(paths[0]);
+
+    private void ChooseFolder(string folder)
+    {
+        FolderBox.Text = folder;
+        ChooseFolder();
+    }
+
+    /// <summary>Points the database at the one of the folder in the box, when that is another folder than before.</summary>
+    private void ChooseFolder(bool load = true)
+    {
+        var text = FolderText;
+        if (string.Equals(text, _chosenFolder, StringComparison.OrdinalIgnoreCase) || !Directory.Exists(text))
+            return;
+        _chosenFolder = text;
+        var path = DatabaseOf(Scanner.NormalizeRoot(text));
+        if (HasDatabase && SamePath(path, _loadedDatabase) && SamePath(path, DatabasePath))
+            return;
+        DatabaseBox.Text = path;
+        if (load)
+            LoadDatabase(create: false);
+    }
+
+    /// <summary>
+    /// The database chosen for the folder at its last scan, the one in the folder, or the open one when it has the
+    /// folder. Otherwise a new one in the folder.
+    /// </summary>
+    private string DatabaseOf(string folder)
+    {
+        if (_settings.DatabaseOf(folder) is { } remembered && File.Exists(remembered))
+            return remembered;
+        var path = DatabaseLocation.For(folder);
+        if (!File.Exists(path) && HasDatabase && RootsGrid.ItemsSource is IEnumerable<RootInfo> roots &&
+            roots.Any(r => SamePath(r.Path, folder)))
+            return _loadedDatabase;
+        return path;
+    }
+
+    private void OnDatabaseInFolder(object sender, RoutedEventArgs e)
+    {
+        if (!Directory.Exists(FolderText))
+        {
+            Status("Choose a folder that exists first.");
+            return;
+        }
+        DatabaseBox.Text = DatabaseLocation.For(Scanner.NormalizeRoot(FolderText));
+        LoadDatabase(create: false);
     }
 
     private void SaveScanSettings()
@@ -64,7 +154,11 @@ public partial class MainWindow
         _settings.LoadGeoIndexAtStart = GeoAutoLoadBox.IsChecked == true;
     }
 
-    private void OnScan(object sender, RoutedEventArgs e) => _ = Scan(FolderText);
+    private void OnScan(object sender, RoutedEventArgs e)
+    {
+        ChooseFolder();
+        _ = Scan(FolderText);
+    }
 
     private async Task Scan(string folder, bool? fullRescan = null)
     {
@@ -77,6 +171,18 @@ public partial class MainWindow
                 "\"Read cloud files\" is on: OneDrive, iCloud and similar placeholders in the folder will be DOWNLOADED to read their metadata.\n\nContinue?",
                 MessageBoxImage.Warning))
             return;
+        if (!HasDatabase || !SamePath(_loadedDatabase, DatabasePath))
+            LoadDatabase(create: true);
+        if (!HasDatabase)
+        {
+            MessageBox.Show(this, (DatabasePath.Length == 0 ? "Choose where the database goes." : $"The database {DatabasePath} can't be opened or made.") +
+                                  "\n\nIf the folder can't be written to, choose another place for its database.",
+                AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var root = Scanner.NormalizeRoot(folder);
+        _settings.SetDatabaseOf(root, SamePath(_loadedDatabase, DatabaseLocation.For(root)) ? null : _loadedDatabase);
+
         if (LocateBox.IsChecked == true && _geoIndex is null && _geoData.HasPlaces)
             await LoadGeoIndexAsync(force: false, quiet: true);
 
@@ -183,8 +289,10 @@ public partial class MainWindow
 
     private void OnRootDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (RootsGrid.SelectedItem is RootInfo root)
-            FolderBox.Text = root.Path;
+        if (RootsGrid.SelectedItem is not RootInfo root)
+            return;
+        _chosenFolder = root.Path; // it is in the open database: stay with that one
+        FolderBox.Text = root.Path;
     }
 
     private async void OnRemoveRoot(object sender, RoutedEventArgs e)

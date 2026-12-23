@@ -1,0 +1,112 @@
+using ImageManager.Core;
+
+namespace ImageManager.Tests;
+
+public sealed class DatabaseLocationTests : IDisposable
+{
+    private readonly TestFolder _test = new();
+
+    public void Dispose() => _test.Dispose();
+
+    private string Moved => Path.Combine(_test.Folder, "moved");
+
+    private static Task<ScanResult> Scan(string folder, string database) => Scanner.RunAsync(new ScanOptions(folder, database));
+
+    private static List<FileRow> Rows(string database) => FileQuery.Find(database, new FileFilter()).Rows;
+
+    [Fact]
+    public void The_database_is_in_the_folder_and_one_by_the_old_name_is_found()
+    {
+        var path = Path.Combine(_test.Source, "ImageManager.db");
+        Assert.Equal(path, DatabaseLocation.For(_test.Source));
+        var legacy = _test.Write("MetaFileIndexer.db", "");
+        Assert.Equal(legacy, DatabaseLocation.For(_test.Source));
+        _test.Write("ImageManager.db", "");
+        Assert.Equal(path, DatabaseLocation.For(_test.Source));
+    }
+
+    [Fact]
+    public async Task A_moved_folder_keeps_its_rows()
+    {
+        _test.Write("a.txt", "one");
+        _test.Write(@"sub\b.txt", "two");
+        await Scan(_test.Source, DatabaseLocation.For(_test.Source));
+
+        Directory.Move(_test.Source, Moved);
+        var database = DatabaseLocation.For(Moved);
+        Assert.Equal([Moved], DatabaseLocation.FollowMove(database));
+        Assert.Equal([Path.Combine(Moved, "a.txt"), Path.Combine(Moved, "sub", "b.txt")], Rows(database).Select(r => r.Path).Order());
+        Assert.Equal([Moved, Path.Combine(Moved, "sub")], Rows(database).Select(r => r.Directory).Order());
+        Assert.Empty(DatabaseLocation.FollowMove(database));
+
+        var rescan = await Scan(Moved, database);
+        Assert.Equal((2L, 0L, 2L, 0L), (rescan.Seen, rescan.Added, rescan.Unchanged, rescan.Removed));
+    }
+
+    [Fact]
+    public async Task Folders_below_the_database_move_too_also_into_a_folder_of_the_same_name()
+    {
+        // source\x -> source\x\x, with the row x\x\a.txt in the way of the new path of x\a.txt.
+        var x = Path.Combine(_test.Source, "x");
+        _test.Write(@"x\p\a.txt", "one");
+        _test.Write(@"x\p\x\p\a.txt", "two");
+        var database = Path.Combine(x, "ImageManager.db");
+        await Scan(Path.Combine(x, "p"), database);
+
+        Directory.Move(x, Moved);
+        Directory.CreateDirectory(Path.Combine(x, "p"));
+        Directory.Move(Moved, Path.Combine(x, "p", "x"));
+        database = Path.Combine(x, "p", "x", "ImageManager.db");
+        var root = Path.Combine(x, "p", "x", "p");
+        Assert.Equal([root], DatabaseLocation.FollowMove(database));
+        Assert.Equal([Path.Combine(root, "a.txt"), Path.Combine(root, "x", "p", "a.txt")], Rows(database).Select(r => r.Path).Order());
+        Assert.All(Rows(database), r => Assert.True(File.Exists(r.Path)));
+    }
+
+    [Fact]
+    public async Task Moving_only_the_database_changes_nothing()
+    {
+        _test.Write("a.txt", "one");
+        var database = DatabaseLocation.For(_test.Source);
+        await Scan(_test.Source, database);
+
+        Directory.CreateDirectory(Moved);
+        File.Move(database, Path.Combine(Moved, "ImageManager.db"));
+        Assert.Empty(DatabaseLocation.FollowMove(Path.Combine(Moved, "ImageManager.db")));
+        Assert.Equal(Path.Combine(_test.Source, "a.txt"), Assert.Single(Rows(Path.Combine(Moved, "ImageManager.db"))).Path);
+    }
+
+    [Fact]
+    public async Task A_database_from_before_moves_are_followed_learns_its_folders_when_opened()
+    {
+        _test.Write("a.txt", "one");
+        var database = DatabaseLocation.For(_test.Source);
+        await Scan(_test.Source, database);
+        using (var connection = Schema.Open(database))
+            Schema.Execute(connection, "ALTER TABLE roots DROP COLUMN relative_path");
+
+        Assert.Empty(DatabaseLocation.FollowMove(database));
+        Directory.Move(_test.Source, Moved);
+        Assert.Equal([Moved], DatabaseLocation.FollowMove(DatabaseLocation.For(Moved)));
+    }
+
+    [Fact]
+    public async Task Tidying_up_leaves_only_the_database()
+    {
+        _test.Write("a.txt", "one");
+        await _test.Scan();
+        Assert.Single(_test.Rows());
+        DatabaseLocation.TidyUp(_test.Database);
+        Assert.Equal([_test.Database], Directory.GetFiles(_test.Folder));
+        Assert.Single(_test.Rows());
+    }
+
+    [Fact]
+    public async Task Databases_in_subfolders_are_not_listed()
+    {
+        _test.Write("a.txt", "one");
+        _test.Write(@"sub\ImageManager.db", "x");
+        _test.Write(@"sub\ImageManager.db-wal", "x");
+        Assert.Equal(1, (await _test.Scan()).Seen);
+    }
+}

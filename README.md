@@ -38,8 +38,8 @@ To upgrade by hand, run a newer `ImageManager-win-Setup.exe` and answer **Yes** 
 
 Sort a photo library into year and month folders in five minutes:
 
-1. Run the installer, start **Image Manager**, and keep the suggested database (`Documents\ImageManager.db`).
-2. On **Scan**, **Browse...** to your photo folder and click **Scan**. Wait for the count at the bottom to finish.
+1. Run the installer, and start **Image Manager**. It opens on **Scan**.
+2. On **Scan**, **Browse...** to your photo folder, or drop the folder on the page, and click **Scan**. The database goes in the folder as `ImageManager.db`. Wait for the count at the bottom to finish.
 3. On **Files**, click **Search** to list everything found. Click a dot on the map or a row to preview a photo.
 4. On **Export**, **Browse...** to an empty output folder, keep the pattern `{yyyy}\{mm}` and **Images**, and click **Preview** to see where every photo will go.
 5. Click **Export**. Your photos are copied (never moved, unless you tick **Move instead of copy**) into `2021\03`, `2021\04` and so on. Run it again later and only new photos are copied.
@@ -48,10 +48,10 @@ Optional: on **Places**, **Download from GeoNames...** and **Load index** before
 
 ## Getting started
 
-The tabs are along the coloured bar at the top of the window: **Files, Duplicates, Fix, Export, Statistics, SQL, Log, Places, Scan**. Next to them is the name of the database they all work on. Click it to type another path or **Choose...** a file; a new name creates an empty database. The first time, the app opens on **Scan**.
+The tabs are along the coloured bar at the top of the window: **Files, Duplicates, Fix, Export, Statistics, SQL, Log, Places, Scan**. Next to them is the name of the database they all work on; click it to change it on **Scan**. The first time, the app opens on **Scan**.
 
 1. **Get place names (optional, once).** On **Places**, choose **Download from GeoNames...** to get the place files: about 12 MB for every town of 1,000+ inhabitants worldwide, and you can add whole countries for every village and hill. Then **Load index**. The first load builds the index in about 2 seconds; later loads read the saved one.
-2. **Scan a folder.** On **Scan**, choose a folder and **Scan**. One database can hold several folders. Scanning again reads only the files whose size or modified date changed, and drops the rows of files that are gone. **Rescan** in the list does this for a folder already in the database.
+2. **Scan a folder.** On **Scan**, choose a folder (**Browse...**, type it, or drop it anywhere on the page) and **Scan**. Its database is `ImageManager.db` in the folder itself, so choosing the folder again opens it, and moving, renaming or copying the folder takes the database along: the paths in it are updated when you open it at the new place. For a folder that can't be written to, or to keep several folders in one database, type or **Choose...** another place under **Database**; it is remembered for the folder. **In the folder** goes back to the default. A new database is only made when you click **Scan**. Scanning again reads only the files whose size or modified date changed, and drops the rows of files that are gone. **Rescan** in the list does this for a folder already in the database.
 3. **Work from the database.** Everything below reads the database, not the disk, so it is quick even on a slow or very large drive.
 
 ## What you can do
@@ -157,8 +157,8 @@ Each photo or video gets one best date: the earliest plausible date from its EXI
 
 | What | Where |
 |---|---|
-| Your databases | Wherever you choose; one database can hold several folders |
-| Settings | `%APPDATA%\ImageManager\settings.json` |
+| Your databases | `ImageManager.db` in the scanned folder, or wherever you choose; one database can hold several folders |
+| Settings | `%APPDATA%\ImageManager\settings.json`. Windows open at the same time share it and the last one closed wins, so the app warns when another is open |
 | GeoNames downloads, the place index, the map's browser cache | `%LOCALAPPDATA%\ImageManager.Data` |
 | The app itself | `%LOCALAPPDATA%\ImageManager` (the installer's default) |
 
@@ -168,7 +168,7 @@ Uninstalling removes only the app, so the downloads and the index are still ther
 
 | Table | Contents |
 |---|---|
-| `roots`, `scans` | The scanned folders, and one row per scan |
+| `roots`, `scans` | The scanned folders (with their path relative to the database, when they are in its folder), and one row per scan |
 | `files` | Path, name, extension, kind, size, dates (ISO 8601 UTC), attributes, detected content type, problem, best date and its source, SHA-256 |
 | `file_dates` | Every date found in a file's metadata, by source |
 | `image_meta`, `media_meta`, `document_meta`, `executable_meta` | Typed metadata per kind of file |

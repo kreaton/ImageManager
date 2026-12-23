@@ -36,7 +36,8 @@ public static class Scanner
 
         using var connection = Schema.Open(databasePath);
         var startedAt = Schema.Utc(DateTime.UtcNow);
-        var rootId = GetRootId(connection, root, startedAt);
+        DatabaseLocation.FollowMove(connection, databasePath);
+        var rootId = GetRootId(connection, root, DatabaseLocation.RelativeToDatabase(databasePath, root), startedAt);
         var scanId = InsertScan(connection, rootId, startedAt, parallelism, drive.Description);
         var existing = LoadExisting(connection, rootId);
         var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -74,7 +75,7 @@ public static class Scanner
                 foreach (var file in Enumerate(root, options.IncludeHidden, counters))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (skip.Contains(file.Path))
+                    if (skip.Contains(file.Path) || DatabaseLocation.IsDatabaseFile(file.Name))
                         continue;
                     counters.AddFound(file.Size);
 
@@ -227,15 +228,16 @@ public static class Scanner
         ImageQuality.Supports(FileKinds.ExtensionOf(file.Name)) &&
         (options.ReadCloudFiles || !Extractor.IsCloudFile(file.Attributes));
 
-    private static long GetRootId(SqliteConnection connection, string root, string now)
+    private static long GetRootId(SqliteConnection connection, string root, string? relative, string now)
     {
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO roots(path, first_scan, last_scan) VALUES (@path, @now, @now)
-            ON CONFLICT(path) DO UPDATE SET last_scan = excluded.last_scan
+            INSERT INTO roots(path, first_scan, last_scan, relative_path) VALUES (@path, @now, @now, @relative)
+            ON CONFLICT(path) DO UPDATE SET last_scan = excluded.last_scan, relative_path = excluded.relative_path
             RETURNING id
             """;
         command.Parameters.AddWithValue("@path", root);
+        command.Parameters.AddWithValue("@relative", (object?)relative ?? DBNull.Value);
         command.Parameters.AddWithValue("@now", now);
         return (long)command.ExecuteScalar()!;
     }

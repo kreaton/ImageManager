@@ -8,6 +8,8 @@ public sealed class Settings
 {
     public string? DatabasePath { get; set; }
     public List<string> RecentFolders { get; set; } = [];
+    /// <summary>Scanned folders whose database isn't in the folder itself, and where it is.</summary>
+    public Dictionary<string, string> FolderDatabases { get; set; } = [];
     public int Parallelism { get; set; }
     public bool IncludeHidden { get; set; } = true;
     public bool StoreAllTags { get; set; }
@@ -82,6 +84,18 @@ public sealed class Settings
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
         }
+    }
+
+    public string? DatabaseOf(string folder) =>
+        FolderDatabases.FirstOrDefault(p => string.Equals(p.Key, folder, StringComparison.OrdinalIgnoreCase)).Value;
+
+    /// <summary>Remembers where a folder's database is; null when it is in the folder, where it is found anyway.</summary>
+    public void SetDatabaseOf(string folder, string? database)
+    {
+        foreach (var key in FolderDatabases.Keys.Where(k => string.Equals(k, folder, StringComparison.OrdinalIgnoreCase)).ToList())
+            FolderDatabases.Remove(key);
+        if (database is not null)
+            FolderDatabases[folder] = database;
     }
 
     public void AddRecentFolder(string folder)

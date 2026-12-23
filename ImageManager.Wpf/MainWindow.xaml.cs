@@ -14,7 +14,7 @@ using Microsoft.Win32;
 namespace ImageManager.Wpf;
 
 /// <summary>
-/// The window: a tab per job with the database bar beside the tab headers, and one progress line at the bottom that every long
+/// The window: a tab per job with the name of the database beside the tab headers, and one progress line at the bottom that every long
 /// operation reports to. Each tab's code is in its own MainWindow.*.cs file.
 /// </summary>
 public partial class MainWindow : Window
@@ -25,14 +25,14 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _busy;
     private bool _closeWhenDone;
     private string _loadedDatabase = "";
+    /// <summary>The database the lists were filled from.</summary>
+    private string _listedDatabase = "";
 
-    /// <summary>Image Manager.db in Documents, or the database Meta File Indexer (the name before 2.0) made there.</summary>
+    /// <summary>The database in Documents, where it was by default before it went into the scanned folder; empty when there is none.</summary>
     private static string DefaultDatabase()
     {
-        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        var path = Path.Combine(documents, "ImageManager.db");
-        var legacy = Path.Combine(documents, "MetaFileIndexer.db");
-        return !File.Exists(path) && File.Exists(legacy) ? legacy : path;
+        var path = DatabaseLocation.For(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        return File.Exists(path) ? path : "";
     }
 
     public MainWindow()
@@ -52,7 +52,7 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            LoadDatabase();
+            LoadDatabase(create: false);
             // Nothing scanned yet: start where the scanning is.
             if (RootsGrid.ItemsSource is System.Collections.ICollection { Count: 0 })
                 Tabs.SelectedItem = Tabs.Items.OfType<TabItem>().First(t => (string)t.Header == "Scan");
@@ -88,16 +88,44 @@ public partial class MainWindow : Window
 
     private void OnDatabaseButton(object sender, RoutedEventArgs e)
     {
-        DatabasePopup.IsOpen = true;
-        DatabaseBox.Focus();
-        DatabaseBox.SelectAll();
+        Tabs.SelectedItem = Tabs.Items.OfType<TabItem>().First(t => (string)t.Header == "Scan");
+        // The tab's content is only there after a layout.
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
+        {
+            DatabaseBox.Focus();
+            DatabaseBox.SelectAll();
+        });
     }
 
-    private void OnDatabaseTextChanged(object sender, TextChangedEventArgs e)
+    private void OnDatabaseTextChanged(object sender, TextChangedEventArgs e) => ShowDatabaseState();
+
+    /// <summary>The database's name on the title bar, and under its box on Scan whether it is there yet.</summary>
+    private void ShowDatabaseState()
     {
-        var name = Path.GetFileName(DatabasePath);
-        DatabaseName.Text = name.Length > 0 ? name : "No database";
-        DatabaseButton.ToolTip = DatabasePath.Length > 0 ? DatabasePath + "\nClick to change the database" : "Click to choose a database";
+        var path = DatabasePath;
+        // Most are called ImageManager.db, so the folder is what tells them apart.
+        DatabaseName.Text = !HasDatabase ? "No database"
+            : Path.Combine(Path.GetFileName(Path.GetDirectoryName(_loadedDatabase)) ?? "", Path.GetFileName(_loadedDatabase));
+        DatabaseButton.ToolTip = (HasDatabase ? _loadedDatabase + "\n" : "") + "Click to change the database on the Scan tab";
+
+        var roots = RootsGrid.ItemsSource as IReadOnlyList<RootInfo> ?? [];
+        DatabaseHint.Text = path.Length == 0 ? "Choose a folder: its database goes in the folder itself, unless you choose another place."
+            : HasDatabase && SamePath(path, _loadedDatabase)
+                ? $"Open: {roots.Sum(r => r.Files):N0} files in {roots.Count:N0} scanned folder{(roots.Count == 1 ? "" : "s")}."
+            : File.Exists(path) ? "Press Enter to open this database."
+            : "New: made when you click Scan.";
+    }
+
+    private static bool SamePath(string a, string b)
+    {
+        try
+        {
+            return a.Length > 0 && b.Length > 0 && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
+        {
+            return false;
+        }
     }
 
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
@@ -141,54 +169,92 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true)
             return;
         DatabaseBox.Text = dialog.FileName;
-        DatabasePopup.IsOpen = false;
-        LoadDatabase();
+        LoadDatabase(create: false);
     }
 
     private void OnDatabaseChanged(object sender, RoutedEventArgs e)
     {
-        if (!string.Equals(_loadedDatabase, DatabasePath, StringComparison.OrdinalIgnoreCase))
-            LoadDatabase();
+        if (!SamePath(_loadedDatabase, DatabasePath))
+            LoadDatabase(create: false);
     }
 
     private void OnDatabaseKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
-        {
-            LoadDatabase();
-            DatabasePopup.IsOpen = false;
-        }
-        else if (e.Key == Key.Escape)
-            DatabasePopup.IsOpen = false;
+            LoadDatabase(create: false);
     }
 
-    /// <summary>Opens (creating if needed) the database in the box and refreshes every view of it.</summary>
-    private void LoadDatabase()
+    /// <summary>
+    /// Opens the database in the box and refreshes every view of it. One that isn't there yet is only made when
+    /// <paramref name="create"/> is set, by a scan, so choosing a folder leaves nothing behind in it.
+    /// </summary>
+    private void LoadDatabase(bool create)
     {
         CloseStatistics();
+        DatabaseLocation.TidyUp(_loadedDatabase);
         _loadedDatabase = "";
         var path = DatabasePath;
-        if (path.Length == 0)
-            return;
-        try
+        // A folder typed as the database means the one in it.
+        if (Directory.Exists(path))
+            DatabaseBox.Text = path = DatabaseLocation.For(path);
+        if (path.Length > 0 && (create || File.Exists(path)))
         {
-            using (Schema.Open(path)) { }
-            _loadedDatabase = Path.GetFullPath(path);
-            _settings.DatabasePath = path;
-            _settings.Save();
-            Status($"Database {path}");
+            try
+            {
+                var moved = DatabaseLocation.FollowMove(path);
+                _loadedDatabase = Path.GetFullPath(path);
+                _settings.DatabasePath = _loadedDatabase;
+                _settings.Save();
+                Status($"Database {path}" + (moved.Count > 0 ? $" · moved since the last time, now at {string.Join(", ", moved)}" : ""));
+                if (moved.Count > 0)
+                {
+                    Log(moved, "Folders moved together with their database");
+                    _listedDatabase = ""; // the lists have the old paths
+                }
+            }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or IOException
+                                           or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                Status("The database can't be opened: " + ex.Message);
+            }
         }
-        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or IOException or UnauthorizedAccessException)
-        {
-            Status("The database can't be opened: " + ex.Message);
-        }
+        else
+            Status("");
+        if (!SamePath(_listedDatabase, _loadedDatabase))
+            ClearLists();
+        _listedDatabase = _loadedDatabase;
         DatabaseChanged();
+    }
+
+    /// <summary>Empties the lists filled from another database: their rows' ids mean other files in this one.</summary>
+    private void ClearLists()
+    {
+        FilesGrid.ItemsSource = null;
+        FilesStatus.Text = "";
+        ShowFilesOnMap(fit: false);
+        ShowPreview(null);
+        DuplicatesGrid.ItemsSource = null;
+        DuplicateGroups.ItemsSource = _duplicateGroups = [];
+        DuplicatesStatus.Text = "";
+        FixGrid.ItemsSource = null;
+        FixStatus.Text = "";
+        _exportPlan = [];
+        _exportPlanStale = true;
+        ExportGrid.ItemsSource = null;
+        ExportStatus.Text = "";
+        SqlGrid.ItemsSource = null;
+        foreach (var list in new ItemsControl[] { OverviewList, KindsGrid, ExtensionsGrid, ContentsGrid, ExtensionContentsGrid, YearsGrid,
+                     MonthsGrid, DateSourcesGrid, PlacesGrid, CamerasGrid, LargestFilesGrid, FoldersGrid, ProblemsGrid, ErrorsGrid })
+            list.ItemsSource = null;
+        FilterRoot.SelectedItem = null;
+        StatsRootBox.SelectedItem = null;
     }
 
     /// <summary>Call after anything changed the database: views reload when next shown.</summary>
     private void DatabaseChanged()
     {
         LoadRoots();
+        ShowDatabaseState();
         LoadFilterValues();
         ResetStatistics();
         UpdateGeoStatus();
@@ -229,7 +295,7 @@ public partial class MainWindow : Window
         }
         if (!HasDatabase)
         {
-            MessageBox.Show(this, "Choose a database first.", AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "There is no database open. Choose a folder on the Scan tab and scan it first.", AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
         _busy = new CancellationTokenSource();
@@ -264,7 +330,7 @@ public partial class MainWindow : Window
     private void SetBusy(bool busy, string? text)
     {
         Tabs.IsEnabled = !busy;
-        DatabaseBox.IsEnabled = DatabaseButton.IsEnabled = !busy;
+        DatabaseButton.IsEnabled = !busy;
         CancelButton.IsEnabled = busy;
         CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         Progress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
@@ -313,6 +379,7 @@ public partial class MainWindow : Window
         _closingPanelWindow = true; // the panel's window closes with this one, and opens again next time
         _settings.Save();
         CloseStatistics();
+        DatabaseLocation.TidyUp(_loadedDatabase);
     }
 
     // ---------------------------------------------------------------- the log

@@ -26,7 +26,8 @@ public static class Schema
             id            INTEGER PRIMARY KEY,
             path          TEXT NOT NULL UNIQUE COLLATE NOCASE,
             first_scan    TEXT,
-            last_scan     TEXT
+            last_scan     TEXT,
+            relative_path TEXT -- from the database's folder, when the root is in it (see DatabaseLocation)
         );
 
         CREATE TABLE IF NOT EXISTS scans (
@@ -272,6 +273,9 @@ public static class Schema
         // Databases made before the look-alike search have image_quality without dhash.
         if (Convert.ToInt64(Scalar(connection, "SELECT COUNT(*) FROM pragma_table_info('image_quality') WHERE name = 'dhash'")) == 0)
             Execute(connection, "ALTER TABLE image_quality ADD COLUMN dhash INTEGER");
+        // And databases made before they could move along with their folder have roots without relative_path.
+        if (Convert.ToInt64(Scalar(connection, "SELECT COUNT(*) FROM pragma_table_info('roots') WHERE name = 'relative_path'")) == 0)
+            Execute(connection, "ALTER TABLE roots ADD COLUMN relative_path TEXT");
         Execute(connection, ViewSql);
         Execute(connection, $"PRAGMA user_version = {Version}");
         return connection;

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Windows;
 using Velopack;
 
 namespace ImageManager.Wpf;
@@ -11,6 +13,13 @@ internal static class Program
         // and may exit the process. Don't swallow exceptions here.
         VelopackApp.Build().Run();
 
+        if (AnotherIsOpen() && MessageBox.Show(
+                "Image Manager is already open.\n\n" +
+                "Both windows share the same settings, and the one closed last overwrites what the other saved: " +
+                "the database, recent folders and options.\n\nOpen another one anyway?",
+                "Image Manager", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+
         // Data from versions before 0.1.6 sat in the install folder, which uninstalling removes.
         Core.AppFolders.MoveLegacyData();
 
@@ -22,5 +31,28 @@ internal static class Program
         app.Run();
 
         BackgroundUpdate.ApplyOnExit();
+    }
+
+    /// <summary>
+    /// Whether this user has another Image Manager window. Looks at the processes rather than a mutex, so versions
+    /// from before this check count too; one without a window is starting or closing.
+    /// </summary>
+    private static bool AnotherIsOpen()
+    {
+        using var self = Process.GetCurrentProcess();
+        var found = false;
+        foreach (var other in Process.GetProcessesByName(self.ProcessName))
+            using (other)
+            {
+                try
+                {
+                    found |= other.Id != self.Id && other.SessionId == self.SessionId && other.MainWindowHandle != 0;
+                }
+                catch (InvalidOperationException)
+                {
+                    // It closed meanwhile.
+                }
+            }
+        return found;
     }
 }
