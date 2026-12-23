@@ -344,7 +344,7 @@
                 </TabItem.Resources>
                 <DockPanel Margin="0,10,0,0">
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8" TextWrapping="Wrap"
-                               Text="Copies are found by what they share: name, size, date and camera find probable ones at once, and Same contents keeps only those proven identical after hashing. Look-alikes are photos whose fingerprint (dHash, made by the Image quality scan option) is nearly the same: resized, re-saved, edited or burst shots. The filters of the Files tab can apply." />
+                               Text="Copies are found by what they share: name, size, date and camera find probable ones at once, and Same contents keeps only those proven identical after hashing. Look-alikes are photos whose fingerprint (dHash, made by the Image quality scan option) is nearly the same: resized, re-saved, edited or burst shots. The criteria on the Files tab limit which files are compared, unless you untick that." />
                     <WrapPanel DockPanel.Dock="Top">
                         <RadioButton x:Name="DupModeCopies" GroupName="DupMode" Content="Copies with the same" Margin="0,0,12,0" IsChecked="True" Checked="OnDupModeChanged" />
                         <CheckBox x:Name="DupName" Content="name" Margin="0,0,14,0" />
@@ -362,7 +362,6 @@
                                 VerticalAlignment="Center" ValueChanged="OnDupDistanceChanged" AutomationProperties.Name="How different look-alike photos may be" />
                         <TextBlock Text="Looser" VerticalAlignment="Center" Style="{StaticResource Hint}" />
                         <TextBlock x:Name="DupDistanceText" VerticalAlignment="Center" Margin="12,0,0,0" />
-                        <CheckBox x:Name="DupUseFilter" Content="only files matching the Files filters" Margin="28,0,0,0" />
                     </WrapPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0,10,0,8">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -374,6 +373,9 @@
                         <Button Content="Find" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Click="OnFindDuplicates" />
                         <Button x:Name="DupHashButton" Content="Hash probable matches" Margin="8,0,0,0" Click="OnHashDuplicates"
                                 ToolTip="Hash (SHA-256) the files in the groups found by the other ticked boxes (size if none), and store the hashes, so Same contents can confirm them" />
+                        <CheckBox x:Name="DupUseFilter" Content="Only files matching the Files filters" Margin="16,0,0,0" VerticalAlignment="Center"
+                                  Checked="OnDupFilterChanged" Unchecked="OnDupFilterChanged"
+                                  ToolTip="Compare only the files that fit the criteria on the Files tab with each other. The groups shown follow when you change the criteria. Without criteria, every file takes part" />
                         <TextBlock x:Name="DuplicatesStatus" Style="{StaticResource Hint}" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
                     <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">

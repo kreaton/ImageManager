@@ -274,6 +274,8 @@ public partial class MainWindow : Window
             return;
         if (Tabs.SelectedItem is TabItem { Header: "Statistics" })
             LoadStatisticsTab();
+        if (Tabs.SelectedItem is TabItem { Header: "Duplicates" })
+            RefreshDuplicates();
         if (Tabs.SelectedItem is TabItem { Header: "Places" })
             UpdateGeoStatus();
         if (Tabs.SelectedItem is TabItem { Header: "Files" })

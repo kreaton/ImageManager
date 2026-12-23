@@ -11,6 +11,8 @@ public partial class MainWindow
 {
     private List<DuplicateGroupItem> _duplicateGroups = [];
     private bool _duplicatesReady;
+    /// <summary>What the groups shown were limited to.</summary>
+    private FileFilter _duplicatesFilter = new();
 
     private void InitDuplicates()
     {
@@ -34,6 +36,7 @@ public partial class MainWindow
         DupDistance.Value = Math.Clamp(_settings.DuplicateDistance, 0, 12);
         (_settings.DuplicateLookAlike ? DupModeLooks : DupModeCopies).IsChecked = true;
         (_settings.DuplicateList ? DupViewList : DupViewThumbs).IsChecked = true;
+        DupUseFilter.IsChecked = _settings.DuplicateUseFilter;
         _duplicatesReady = true;
         UpdateDuplicateMode();
         UpdateDuplicateView();
@@ -103,6 +106,23 @@ public partial class MainWindow
         }
     }
 
+    private FileFilter DuplicatesFilter() => DupUseFilter.IsChecked == true ? CurrentFilter() : new FileFilter();
+
+    private void OnDupFilterChanged(object sender, RoutedEventArgs e)
+    {
+        if (!_duplicatesReady)
+            return;
+        _settings.DuplicateUseFilter = DupUseFilter.IsChecked == true;
+        RefreshDuplicates();
+    }
+
+    /// <summary>Finds again when groups are shown and the criteria they were limited to have changed since.</summary>
+    private void RefreshDuplicates()
+    {
+        if (_busy is null && HasDatabase && DuplicatesGrid.ItemsSource is not null && DuplicatesFilter() != _duplicatesFilter)
+            OnFindDuplicates(this, new RoutedEventArgs());
+    }
+
     private DuplicateKeys ChosenKeys()
     {
         var keys = DuplicateKeys.None;
@@ -118,7 +138,7 @@ public partial class MainWindow
 
     private async void OnFindDuplicates(object sender, RoutedEventArgs e)
     {
-        var filter = DupUseFilter.IsChecked == true ? CurrentFilter() : null;
+        var filter = _duplicatesFilter = DuplicatesFilter();
         var database = _loadedDatabase;
         List<DuplicateGroup>? groups = null;
         if (LookAlikeMode)
@@ -170,6 +190,8 @@ public partial class MainWindow
                 ? $"{groups.Count:N0} groups, {rows.Count:N0} photos that look alike" + missing
                 : $"{groups.Count:N0} groups, {rows.Count:N0} files, {Format.Bytes(groups.Sum(g => g.Wasted))} in extra copies" +
                   (DupContent.IsChecked != true && unhashed > 0 ? $" · {unhashed:N0} not hashed yet: probable, not proven, duplicates" : "");
+        if (_duplicatesFilter != new FileFilter())
+            DuplicatesStatus.Text = "Among the files matching the Files filters: " + DuplicatesStatus.Text;
         DuplicatesStatus.ToolTip = DuplicatesStatus.Text;
     }
 
@@ -203,7 +225,7 @@ public partial class MainWindow
     private async void OnHashDuplicates(object sender, RoutedEventArgs e)
     {
         var keys = ChosenKeys() & ~DuplicateKeys.Content;
-        var filter = DupUseFilter.IsChecked == true ? CurrentFilter() : null;
+        var filter = DuplicatesFilter();
         var database = _loadedDatabase;
         var cloud = CloudBox.IsChecked == true;
         var parallelism = Parallelism > 0 ? Parallelism : 4;
