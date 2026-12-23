@@ -68,8 +68,9 @@ public partial class FilesPane : UserControl
     }
 
     /// <summary>Shows the new paths of files that were moved or renamed.</summary>
-    public void RefreshRows()
+    public void FollowMoves(IReadOnlyCollection<FileRow> moved)
     {
+        FileOps.FollowMoves(ListedRows(), moved);
         RowsGrid.Items.Refresh();
         ShowOnMap(fit: false);
     }

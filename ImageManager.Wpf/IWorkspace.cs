@@ -54,7 +54,10 @@ public interface IWorkspace
     /// <summary>Asks where to, then saves the list as CSV.</summary>
     void ExportCsv(IEnumerable<FileRow> files, string name);
 
+    /// <summary>Goes to the Files pane and lists the files of a country, region or place.</summary>
+    void ShowFilesOf(PlaceStat place);
+
     /// <summary>Call after changing the database, so that every pane shows what is there now.</summary>
-    /// <param name="filesMoved">Files got other paths, so the lists that show them need drawing again.</param>
-    void DatabaseChanged(bool filesMoved = false);
+    /// <param name="moved">The files that got other paths, if any, so that the other lists can follow.</param>
+    void DatabaseChanged(IReadOnlyCollection<FileRow>? moved = null);
 }

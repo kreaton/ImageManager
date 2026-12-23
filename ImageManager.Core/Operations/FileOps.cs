@@ -57,10 +57,19 @@ public static class FileOps
             using var transaction = connection.BeginTransaction();
             foreach (var file in chunk)
             {
-                // A file that was already gone loses its row too.
+                // A file that was already gone loses its row too, unless it only has another name or folder by now.
                 if (gone.Contains(file.Path) || !File.Exists(file.Path))
                 {
-                    DeleteRow(connection, transaction, file.Id);
+                    var path = Schema.Scalar(connection, "SELECT path FROM files WHERE id = @id", transaction, ("@id", file.Id)) as string;
+                    if (path is null || path.Equals(file.Path, StringComparison.OrdinalIgnoreCase))
+                        DeleteRow(connection, transaction, file.Id);
+                    else if (gone.Contains(file.Path))
+                        Schema.Execute(connection, "DELETE FROM files WHERE path = @path", transaction, ("@path", file.Path));
+                    else
+                    {
+                        failed.Add((file.Path, $"it is now {path}; search again"));
+                        continue;
+                    }
                     log.Add($"deleted   {file.Path}");
                     done++;
                 }
@@ -359,6 +368,15 @@ public static class FileOps
         file.Directory = Path.GetDirectoryName(target)!;
         file.Name = name;
         file.Extension = extension;
+    }
+
+    /// <summary>Gives rows of another list the paths that the same files have after a move or rename.</summary>
+    public static void FollowMoves(IEnumerable<FileRow> listed, IEnumerable<FileRow> moved)
+    {
+        var byId = moved.ToDictionary(f => f.Id);
+        foreach (var row in listed)
+            if (byId.TryGetValue(row.Id, out var file))
+                (row.Path, row.Directory, row.Name, row.Extension) = (file.Path, file.Directory, file.Name, file.Extension);
     }
 
     /// <summary>A copy into a scanned folder gets a copy of the row, with all its metadata.</summary>

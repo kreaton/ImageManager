@@ -24,10 +24,16 @@ public partial class MainWindow : IWorkspace
     Task IWorkspace.TransferFiles(IReadOnlyList<FileRow> files, PlanMode mode) => TransferRows(files, mode);
     void IWorkspace.ExportCsv(IEnumerable<FileRow> files, string name) => ExportCsv(files, name);
 
-    void IWorkspace.DatabaseChanged(bool filesMoved)
+    void IWorkspace.ShowFilesOf(PlaceStat place)
     {
-        if (filesMoved)
-            FilesMoved();
+        FilesPane.ShowPlace(place);
+        SelectTab("Files");
+    }
+
+    void IWorkspace.DatabaseChanged(IReadOnlyCollection<FileRow>? moved)
+    {
+        if (moved is not null)
+            FilesMoved(moved);
         DatabaseChanged();
     }
 }

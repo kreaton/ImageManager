@@ -5,7 +5,6 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Navigation;
 using ImageManager.Core;
@@ -45,10 +44,11 @@ public partial class MainWindow : Window
 
         InitScan();
         DuplicatesPane.Attach(this);
-        InitFix();
+        FixPane.Attach(this);
         Export.Attach(this);
         InitPlaces();
-        InitSql();
+        StatisticsPane.Attach(this);
+        SqlPane.Attach(this);
         FilesPane.Attach(this);
 
         Loaded += async (_, _) =>
@@ -193,7 +193,6 @@ public partial class MainWindow : Window
     /// </summary>
     private void LoadDatabase(bool create)
     {
-        CloseStatistics();
         DatabaseLocation.TidyUp(_loadedDatabase);
         _loadedDatabase = "";
         var path = DatabasePath;
@@ -234,14 +233,10 @@ public partial class MainWindow : Window
     {
         FilesPane.Clear();
         DuplicatesPane.Clear();
-        FixGrid.ItemsSource = null;
-        FixStatus.Text = "";
+        FixPane.Clear();
         Export.Clear();
-        SqlGrid.ItemsSource = null;
-        foreach (var list in new ItemsControl[] { OverviewList, KindsGrid, ExtensionsGrid, ContentsGrid, ExtensionContentsGrid, YearsGrid,
-                     MonthsGrid, DateSourcesGrid, PlacesGrid, CamerasGrid, LargestFilesGrid, FoldersGrid, ProblemsGrid, ErrorsGrid })
-            list.ItemsSource = null;
-        StatsRootBox.SelectedItem = null;
+        StatisticsPane.Clear();
+        SqlPane.Clear();
     }
 
     /// <summary>Call after anything changed the database: views reload when next shown.</summary>
@@ -251,7 +246,7 @@ public partial class MainWindow : Window
         LoadRoots();
         ShowDatabaseState();
         FilesPane.LoadValues();
-        ResetStatistics();
+        StatisticsPane.Reset();
         UpdateGeoStatus();
     }
 
@@ -267,8 +262,6 @@ public partial class MainWindow : Window
     {
         if (e.Source != Tabs)
             return;
-        if (Tabs.SelectedItem is TabItem { Header: "Statistics" })
-            LoadStatisticsTab();
         if (Tabs.SelectedItem is TabItem { Header: "Duplicates" })
             DuplicatesPane.RefreshIfChanged();
         if (Tabs.SelectedItem is TabItem { Header: "Export" })
@@ -374,7 +367,6 @@ public partial class MainWindow : Window
         Export.KeepSettings();
         FilesPane.PrepareToClose();
         _settings.Save();
-        CloseStatistics();
         DatabaseLocation.TidyUp(_loadedDatabase);
     }
 
@@ -412,20 +404,6 @@ public partial class MainWindow : Window
     private void OnClearLog(object sender, RoutedEventArgs e) => LogBox.Clear();
 
     // ---------------------------------------------------------------- file lists
-
-    private static FileRow? RowOf(object? item) => item switch
-    {
-        FileRow row => row,
-        DateFix fix => fix.File,
-        ExtensionFix fix => fix.File,
-        _ => null,
-    };
-
-    private void OnGridDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is DataGrid grid && RowOf(grid.SelectedItem) is { } row)
-            Shell.Open(row.Path);
-    }
 
     /// <summary>Saves rows as CSV in the region's format (Excel opens it as it is), with a header row.</summary>
     private void ExportCsv(IEnumerable<FileRow> rows, string name)
@@ -513,16 +491,19 @@ public partial class MainWindow : Window
             })))
         {
             LogResult(mode.ToString(), result!, verb);
-            FilesMoved();
             DatabaseChanged();
         }
+        // Also after an error: some may be moved by then.
+        if (mode != PlanMode.Copy)
+            FilesMoved(plan.Select(p => p.File).ToList());
     }
 
-    /// <summary>Draws the lists again that show files by their path.</summary>
-    private void FilesMoved()
+    /// <summary>Gives every list the new paths of files that were moved or renamed: each has its own copy of a file's row.</summary>
+    private void FilesMoved(IReadOnlyCollection<FileRow> moved)
     {
-        FilesPane.RefreshRows();
-        DuplicatesPane.RefreshRows();
+        FilesPane.FollowMoves(moved);
+        DuplicatesPane.FollowMoves(moved);
+        FixPane.FollowMoves(moved);
     }
 
     /// <summary>Takes rows that are no longer there out of the lists that show them.</summary>
@@ -531,11 +512,6 @@ public partial class MainWindow : Window
         var ids = gone.Select(r => r.Id).ToHashSet();
         FilesPane.RemoveFiles(ids);
         DuplicatesPane.RemoveFiles(ids);
-        if (FixGrid.ItemsSource is System.Collections.IList fixes)
-        {
-            foreach (var item in fixes.Cast<object>().Where(i => RowOf(i) is { } row && ids.Contains(row.Id)).ToList())
-                fixes.Remove(item);
-            FixGrid.Items.Refresh();
-        }
+        FixPane.RemoveFiles(ids);
     }
 }

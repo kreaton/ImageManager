@@ -9,18 +9,19 @@ namespace ImageManager.Wpf.Ui;
 internal static class FileGrid
 {
     /// <summary>The columns every list of files shows, after any of its own.</summary>
-    public static void AddColumns(DataGrid grid, bool withFolder = true, bool withQuality = false)
+    /// <param name="path">Where a listed item has its file, such as <c>File.</c>; empty when the items are the files.</param>
+    public static void AddColumns(DataGrid grid, bool withQuality = false, string path = "")
     {
         var bytes = (IValueConverter)Application.Current.Resources["Bytes"];
         var right = (Style)Application.Current.Resources["RightCell"];
-        void Text(object header, string path, double width = double.NaN, IValueConverter? converter = null, string? sort = null,
+        void Text(object header, string property, double width = double.NaN, IValueConverter? converter = null, string? sort = null,
             Style? style = null, string? format = null)
         {
             var column = new DataGridTextColumn
             {
                 Header = header,
-                Binding = new Binding(path) { Converter = converter, StringFormat = format },
-                SortMemberPath = sort ?? path,
+                Binding = new Binding(path + property) { Converter = converter, StringFormat = format },
+                SortMemberPath = path + (sort ?? property),
                 ElementStyle = style,
             };
             if (!double.IsNaN(width))
@@ -41,7 +42,7 @@ internal static class FileGrid
         {
             static TextBlock Header(string text, string tip) => new() { Text = text, ToolTip = tip };
             var why = new Style(typeof(TextBlock));
-            why.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(nameof(FileRow.QualityError))));
+            why.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(path + nameof(FileRow.QualityError))));
             Text(Header("Quality", "The image quality check, made while scanning with \"Image quality\" on: blurry, soft, dark, bright, " +
                      "low contrast, blank (nearly one flat tone) or damaged (decoder warnings), \"good\" when none, \"not read\" when the " +
                      "photo couldn't be decoded (hover for why). The limits are strict on purpose and measured on a copy shrunk to " +
@@ -57,7 +58,6 @@ internal static class FileGrid
                      $"(flat, hazy), under {QualityReport.BlankContrastBelow:0} almost one flat tone"),
                 nameof(FileRow.Contrast), 75, style: right, format: "0");
         }
-        if (withFolder)
-            Text("Folder", nameof(FileRow.Directory), 400);
+        Text("Folder", nameof(FileRow.Directory), 400);
     }
 }

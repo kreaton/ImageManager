@@ -209,6 +209,6 @@ public partial class ExportPane : UserControl
         var verb = request.Move ? "moved" : "copied";
         workspace.LogResult("Export", result!, verb);
         StatusText.Text = $"Export to {request.OutputFolder}: {result!.Summary(verb)}" + (result.Failed.Count > 0 ? " (see the Log tab)" : "");
-        workspace.DatabaseChanged(filesMoved: request.Move);
+        workspace.DatabaseChanged(moved: request.Move ? plan.Files.Select(f => f.File).ToList() : null);
     }
 }

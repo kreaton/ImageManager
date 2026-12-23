@@ -72,7 +72,13 @@ public partial class DuplicatesPane : UserControl
     }
 
     /// <summary>Shows the new paths of files that were moved or renamed.</summary>
-    public void RefreshRows() => RowsGrid.Items.Refresh();
+    public void FollowMoves(IReadOnlyCollection<FileRow> moved)
+    {
+        // The thumbnails show the same rows.
+        FileOps.FollowMoves(RowsGrid.ItemsSource as List<FileRow> ?? [], moved);
+        RowsGrid.Items.Refresh();
+        GroupsList.Items.Refresh();
+    }
 
     private bool LookAlikeMode => LooksMode.IsChecked == true;
     private bool ThumbnailView => ThumbsViewButton.IsChecked == true;

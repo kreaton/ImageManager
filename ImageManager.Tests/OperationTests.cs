@@ -124,6 +124,24 @@ public sealed class OperationTests : IDisposable
     }
 
     [Fact]
+    public async Task Deleting_by_an_old_path_keeps_the_entry_of_a_renamed_file()
+    {
+        _test.Write("a.txt", "a");
+        await _test.Scan();
+        var stale = _test.Row("a.txt"); // as another list still shows it
+        FileOps.Rename(_test.Database, FilePlan.Rename(_test.Rows(), "b").Files);
+
+        var result = FileOps.Delete(_test.Database, [stale]);
+        Assert.Equal((0, 1), (result.Done, result.Failed.Count));
+        var renamed = Assert.Single(_test.Rows());
+        Assert.Equal("b.txt", renamed.Name);
+
+        FileOps.FollowMoves([stale], [renamed]);
+        Assert.Equal((renamed.Path, "b.txt"), (stale.Path, stale.Name));
+        Assert.True(File.Exists(Path.Combine(_test.Source, "b.txt")));
+    }
+
+    [Fact]
     public async Task A_rename_can_change_only_upper_and_lower_case()
     {
         _test.Write("IMG_1.JPG", new TestJpeg().ToBytes());

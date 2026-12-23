@@ -207,7 +207,6 @@ public partial class MainWindow
             Locator = LocateBox.IsChecked == true ? Locator : null,
         };
 
-        CloseStatistics();
         ScanResult? result = null;
         var progress = new Progress<ScanProgress>(ShowScanProgress);
         var ok = await RunBusy("Starting the scan...", async token => result = await Task.Run(() => Scanner.RunAsync(options, progress, token)));
@@ -265,15 +264,7 @@ public partial class MainWindow
         }
         RootsGrid.ItemsSource = roots;
         FilesPane.ShowRoots(roots);
-
-        var statsSelected = (StatsRootBox.SelectedItem as RootInfo)?.Id;
-        StatsRootBox.SelectionChanged -= OnStatsRootChanged;
-        StatsRootBox.Items.Clear();
-        StatsRootBox.Items.Add(new RootInfo(0, $"All folders ({roots.Count})", null, 0, 0));
-        foreach (var root in roots)
-            StatsRootBox.Items.Add(root);
-        StatsRootBox.SelectedItem = StatsRootBox.Items.Cast<RootInfo>().FirstOrDefault(r => r.Id == statsSelected) ?? StatsRootBox.Items[0];
-        StatsRootBox.SelectionChanged += OnStatsRootChanged;
+        StatisticsPane.ShowRoots(roots);
     }
 
     private void OnRescanRoot(object sender, RoutedEventArgs e)
