@@ -11,7 +11,10 @@ internal static class Program
     {
         // Must be the first thing to run: handles Velopack's install/update/uninstall hooks
         // and may exit the process. Don't swallow exceptions here.
-        VelopackApp.Build().Run();
+        // It installs an update that was downloaded earlier, but not while another copy is open: that would close it.
+        VelopackApp.Build()
+            .SetAutoApplyOnStartup(!Updater.IsAnotherCopyRunning())
+            .Run();
 
         if (AnotherIsOpen() && MessageBox.Show(
                 "Image Manager is already open.\n\n" +
@@ -24,13 +27,13 @@ internal static class Program
         Core.AppFolders.MoveLegacyData();
 
         // Check GitHub for a newer version in the background; it installs after the app closes.
-        BackgroundUpdate.Start(BuildInfo.RepoUrl, prerelease: BuildInfo.IsPreRelease);
+        Updater.Start(BuildInfo.RepoUrl, prerelease: BuildInfo.IsPreRelease);
 
         var app = new App();
         app.InitializeComponent();
         app.Run();
 
-        BackgroundUpdate.ApplyOnExit();
+        Updater.InstallOnExit();
     }
 
     /// <summary>
