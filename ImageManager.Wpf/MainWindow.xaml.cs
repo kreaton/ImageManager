@@ -14,8 +14,8 @@ namespace ImageManager.Wpf;
 
 /// <summary>
 /// The window: a tab per job with the name of the database beside the tab headers, and one progress line at the bottom that every long
-/// operation reports to. A pane is a control in Panes that sees the window as an
-/// <see cref="IWorkspace"/>, or, not moved there yet, a MainWindow.*.cs file.
+/// operation reports to. Each pane is a control in Panes that sees the window as an <see cref="IWorkspace"/>; the window
+/// has what they share: the open database, the running operation, and what is done with files from any list.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -28,35 +28,29 @@ public partial class MainWindow : Window
     private string _loadedDatabase = "";
     /// <summary>The database the lists were filled from.</summary>
     private string _listedDatabase = "";
-
-    /// <summary>The database in Documents, where it was by default before it went into the scanned folder; empty when there is none.</summary>
-    private static string DefaultDatabase()
-    {
-        var path = DatabaseLocation.For(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-        return File.Exists(path) ? path : "";
-    }
+    /// <summary>The scanned folders in the open database.</summary>
+    private IReadOnlyList<RootInfo> _roots = [];
 
     public MainWindow()
     {
         InitializeComponent();
         BuildTabStrip();
-        DatabaseBox.Text = _settings.DatabasePath ?? DefaultDatabase();
 
-        InitScan();
+        ScanPane.Attach(this);
+        LogPane.Attach(this);
         DuplicatesPane.Attach(this);
         FixPane.Attach(this);
         Export.Attach(this);
         PlacesPane.Attach(this);
-        _places.Changed += ShowPlacesHint;
         StatisticsPane.Attach(this);
         SqlPane.Attach(this);
         FilesPane.Attach(this);
 
         Loaded += async (_, _) =>
         {
-            LoadDatabase(create: false);
+            ScanPane.OpenDatabase();
             // Nothing scanned yet: start where the scanning is.
-            if (RootsGrid.ItemsSource is System.Collections.ICollection { Count: 0 })
+            if (_roots.Count == 0)
                 SelectTab("Scan");
             if (_settings.LoadGeoIndexAtStart)
                 await _places.LoadAsync();
@@ -94,42 +88,16 @@ public partial class MainWindow : Window
     {
         SelectTab("Scan");
         // The tab's content is only there after a layout.
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
-        {
-            DatabaseBox.Focus();
-            DatabaseBox.SelectAll();
-        });
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, ScanPane.FocusDatabase);
     }
 
-    private void OnDatabaseTextChanged(object sender, TextChangedEventArgs e) => ShowDatabaseState();
-
-    /// <summary>The database's name on the title bar, and under its box on Scan whether it is there yet.</summary>
-    private void ShowDatabaseState()
+    /// <summary>The database's name on the title bar.</summary>
+    private void ShowDatabaseName()
     {
-        var path = DatabasePath;
         // Most are called ImageManager.db, so the folder is what tells them apart.
         DatabaseName.Text = !HasDatabase ? "No database"
             : Path.Combine(Path.GetFileName(Path.GetDirectoryName(_loadedDatabase)) ?? "", Path.GetFileName(_loadedDatabase));
         DatabaseButton.ToolTip = (HasDatabase ? _loadedDatabase + "\n" : "") + "Click to change the database on the Scan tab";
-
-        var roots = RootsGrid.ItemsSource as IReadOnlyList<RootInfo> ?? [];
-        DatabaseHint.Text = path.Length == 0 ? "Choose a folder: its database goes in the folder itself, unless you choose another place."
-            : HasDatabase && SamePath(path, _loadedDatabase)
-                ? $"Open: {roots.Sum(r => r.Files):N0} files in {roots.Count:N0} scanned folder{(roots.Count == 1 ? "" : "s")}."
-            : File.Exists(path) ? "Press Enter to open this database."
-            : "New: made when you click Scan.";
-    }
-
-    private static bool SamePath(string a, string b)
-    {
-        try
-        {
-            return a.Length > 0 && b.Length > 0 && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
-        {
-            return false;
-        }
     }
 
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
@@ -154,52 +122,16 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- the database
 
-    private string DatabasePath => DatabaseBox.Text.Trim().Trim('"');
-
     private bool HasDatabase => _loadedDatabase.Length > 0 && File.Exists(_loadedDatabase);
 
-    private void OnBrowseDatabase(object sender, RoutedEventArgs e)
-    {
-        var dialog = new SaveFileDialog
-        {
-            Title = "Database to create or open",
-            Filter = "SQLite database (*.db)|*.db|All files (*.*)|*.*",
-            OverwritePrompt = false,
-            FileName = Path.GetFileName(DatabasePath),
-        };
-        var folder = Path.GetDirectoryName(DatabasePath);
-        if (Directory.Exists(folder))
-            dialog.InitialDirectory = folder;
-        if (dialog.ShowDialog(this) != true)
-            return;
-        DatabaseBox.Text = dialog.FileName;
-        LoadDatabase(create: false);
-    }
-
-    private void OnDatabaseChanged(object sender, RoutedEventArgs e)
-    {
-        if (!SamePath(_loadedDatabase, DatabasePath))
-            LoadDatabase(create: false);
-    }
-
-    private void OnDatabaseKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-            LoadDatabase(create: false);
-    }
-
     /// <summary>
-    /// Opens the database in the box and refreshes every view of it. One that isn't there yet is only made when
-    /// <paramref name="create"/> is set, by a scan, so choosing a folder leaves nothing behind in it.
+    /// Opens a database, instead of the one that was open, and refreshes every view of it. One that isn't there yet is only
+    /// made when <paramref name="create"/> is set, by a scan, so choosing a folder leaves nothing behind in it.
     /// </summary>
-    private void LoadDatabase(bool create)
+    private void OpenDatabase(string path, bool create)
     {
         DatabaseLocation.TidyUp(_loadedDatabase);
         _loadedDatabase = "";
-        var path = DatabasePath;
-        // A folder typed as the database means the one in it.
-        if (Directory.Exists(path))
-            DatabaseBox.Text = path = DatabaseLocation.For(path);
         if (path.Length > 0 && (create || File.Exists(path)))
         {
             try
@@ -211,7 +143,7 @@ public partial class MainWindow : Window
                 Status($"Database {path}" + (moved.Count > 0 ? $" · moved since the last time, now at {string.Join(", ", moved)}" : ""));
                 if (moved.Count > 0)
                 {
-                    Log(moved, "Folders moved together with their database");
+                    LogPane.Add(moved, "Folders moved together with their database");
                     _listedDatabase = ""; // the lists have the old paths
                 }
             }
@@ -223,7 +155,7 @@ public partial class MainWindow : Window
         }
         else
             Status("");
-        if (!SamePath(_listedDatabase, _loadedDatabase))
+        if (!DatabaseLocation.IsSame(_listedDatabase, _loadedDatabase))
             ClearLists();
         _listedDatabase = _loadedDatabase;
         DatabaseChanged();
@@ -245,11 +177,31 @@ public partial class MainWindow : Window
     {
         Export.ForgetPlan();
         LoadRoots();
-        ShowDatabaseState();
+        ShowDatabaseName();
         FilesPane.LoadValues();
         StatisticsPane.Reset();
         PlacesPane.ShowState();
-        ShowPlacesHint();
+    }
+
+    /// <summary>Reads which folders are in the database, for the panes that list them.</summary>
+    private void LoadRoots()
+    {
+        _roots = [];
+        if (HasDatabase)
+        {
+            try
+            {
+                using var statistics = new Statistics(_loadedDatabase);
+                _roots = statistics.Roots().ToList();
+            }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+            {
+                Status("Can't read the database: " + ex.Message);
+            }
+        }
+        ScanPane.ShowRoots(_roots);
+        FilesPane.ShowRoots(_roots);
+        StatisticsPane.ShowRoots(_roots);
     }
 
     private void OnAbout(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
@@ -306,8 +258,9 @@ public partial class MainWindow : Window
             _busy.Dispose();
             _busy = null;
             SetBusy(false, null);
+            // Later: when closing is what cancelled it, the window is still busy refusing to close.
             if (_closeWhenDone)
-                Close();
+                _ = Dispatcher.BeginInvoke(Close);
         }
     }
 
@@ -327,19 +280,23 @@ public partial class MainWindow : Window
 
     private void OnCancel(object sender, RoutedEventArgs e)
     {
-        _busy?.Cancel();
+        // First the text: an operation that only waits ends, and says so, within Cancel.
         CancelButton.IsEnabled = false;
         Status("Cancelling: what is done so far is kept...");
+        _busy?.Cancel();
     }
 
     /// <summary>A progress reporter for operations that count files.</summary>
     private Progress<OperationProgress> FileProgress(string verb) => new(p =>
+        ShowProgress(p.Total == 0 ? null : 100.0 * p.Done / p.Total, $"{verb} {p.Done:N0} of {p.Total:N0}...", p.Current));
+
+    private void ShowProgress(double? percent, string text, string? current)
     {
-        Progress.IsIndeterminate = p.Total == 0;
-        Progress.Value = p.Total == 0 ? 0 : 100.0 * p.Done / p.Total;
-        StatusText.Text = $"{verb} {p.Done:N0} of {p.Total:N0}...";
-        CurrentText.Text = p.Current ?? "";
-    });
+        Progress.IsIndeterminate = percent is null;
+        Progress.Value = percent ?? 0;
+        StatusText.Text = text;
+        CurrentText.Text = current ?? "";
+    }
 
     private void Status(string text)
     {
@@ -357,45 +314,19 @@ public partial class MainWindow : Window
             _busy.Cancel();
             return;
         }
-        SaveScanSettings();
+        ScanPane.KeepSettings();
+        PlacesPane.KeepSettings();
         Export.KeepSettings();
         FilesPane.PrepareToClose();
         _settings.Save();
         DatabaseLocation.TidyUp(_loadedDatabase);
     }
 
-    // ---------------------------------------------------------------- the log
-
-    private void Log(IEnumerable<string> lines, string? heading = null)
-    {
-        var sb = new StringBuilder();
-        if (heading is not null)
-            sb.AppendLine($"--- {DateTime.Now:yyyy-MM-dd HH:mm:ss} {heading}");
-        foreach (var line in lines)
-            sb.AppendLine(line);
-        LogBox.AppendText(sb.ToString());
-        LogBox.ScrollToEnd();
-    }
-
     private void LogResult(string heading, OperationResult result, string verb)
     {
-        Log(result.Log.Concat(result.Failed.Select(f => $"failed    {f.Path}: {f.Error}")), $"{heading}: {result.Summary(verb)}");
+        LogPane.Add(result.Log.Concat(result.Failed.Select(f => $"failed    {f.Path}: {f.Error}")), $"{heading}: {result.Summary(verb)}");
         Status($"{heading}: {result.Summary(verb)}" + (result.Failed.Count > 0 ? " (see the Log tab)" : ""));
     }
-
-    private void OnSaveLog(object sender, RoutedEventArgs e)
-    {
-        var dialog = new SaveFileDialog
-        {
-            Title = "Save the log",
-            Filter = "Text (*.txt)|*.txt|All files (*.*)|*.*",
-            FileName = $"ImageManager log {DateTime.Now:yyyy-MM-dd HHmm}.txt",
-        };
-        if (dialog.ShowDialog(this) == true)
-            File.WriteAllText(dialog.FileName, LogBox.Text, Encoding.UTF8);
-    }
-
-    private void OnClearLog(object sender, RoutedEventArgs e) => LogBox.Clear();
 
     // ---------------------------------------------------------------- file lists
 
@@ -434,8 +365,22 @@ public partial class MainWindow : Window
                 r.Quality, r.Sharpness is { } s ? Math.Round(s) : null, r.Brightness is { } b ? Math.Round(b) : null,
                 r.Contrast is { } c ? Math.Round(c) : null,
             }.Select(Field)));
-        File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        Status($"Saved {dialog.FileName}");
+        SaveText(dialog.FileName, sb.ToString());
+    }
+
+    /// <summary>Saves a text as UTF-8, with a mark that tells Excel so. It may fail: a CSV open in Excel can't be replaced.</summary>
+    private void SaveText(string path, string text)
+    {
+        try
+        {
+            File.WriteAllText(path, text, Encoding.UTF8);
+            Status($"Saved {path}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status($"Couldn't save {path}");
+            MessageBox.Show(this, ex.Message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private bool Confirm(string text, MessageBoxImage image = MessageBoxImage.Question) =>

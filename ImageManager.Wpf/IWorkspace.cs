@@ -21,6 +21,12 @@ public interface IWorkspace
     /// <summary>A database is open and its file is still there.</summary>
     bool HasDatabase { get; }
 
+    /// <summary>
+    /// Opens a database instead of the one that is open. One that isn't there is only made when <paramref name="create"/>
+    /// is set; otherwise none is open then.
+    /// </summary>
+    void OpenDatabase(string path, bool create);
+
     /// <summary>The criteria on the Files pane as they are now.</summary>
     FileFilter Filter { get; }
 
@@ -44,9 +50,17 @@ public interface IWorkspace
     /// <summary>A progress reporter for operations that count files.</summary>
     IProgress<OperationProgress> FileProgress(string verb);
 
+    /// <summary>Shows how far the running operation is, for one that counts something else.</summary>
+    /// <param name="percent">Null while that isn't known.</param>
+    void ShowProgress(double? percent, string text, string? current);
+
     /// <summary>Shows a text on the line at the bottom.</summary>
     void Status(string text);
 
+    /// <summary>Adds lines to the Log pane, below a heading with the time.</summary>
+    void Log(IEnumerable<string> lines, string? heading = null);
+
+    /// <summary>Logs what an operation did to the files, and shows its summary.</summary>
     void LogResult(string heading, OperationResult result, string verb);
 
     /// <summary>Asks, then sends the files to the Recycle Bin and takes them out of every list.</summary>
@@ -57,6 +71,9 @@ public interface IWorkspace
 
     /// <summary>Asks where to, then saves the list as CSV.</summary>
     void ExportCsv(IEnumerable<FileRow> files, string name);
+
+    /// <summary>Saves a text file, and says whether that worked.</summary>
+    void SaveText(string path, string text);
 
     /// <summary>Goes to the Files pane and lists the files of a country, region or place.</summary>
     void ShowFilesOf(PlaceStat place);

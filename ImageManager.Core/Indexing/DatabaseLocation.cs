@@ -25,6 +25,19 @@ public static class DatabaseLocation
         return !File.Exists(path) && File.Exists(legacy) ? legacy : path;
     }
 
+    /// <summary>Whether two paths are the same file or folder; an empty or impossible path is the same as nothing.</summary>
+    public static bool IsSame(string a, string b)
+    {
+        try
+        {
+            return a.Length > 0 && b.Length > 0 && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>A database by its default name, or one of SQLite's files next to it. Scans leave them out.</summary>
     public static bool IsDatabaseFile(string fileName)
     {

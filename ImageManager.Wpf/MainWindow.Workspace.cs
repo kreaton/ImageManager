@@ -13,13 +13,17 @@ public partial class MainWindow : IWorkspace
     bool IWorkspace.HasDatabase => HasDatabase;
     bool IWorkspace.IsBusy => _busy is not null;
     FileFilter IWorkspace.Filter => FilesPane.CurrentFilter();
-    bool IWorkspace.ReadCloudFiles => CloudBox.IsChecked == true;
+    bool IWorkspace.ReadCloudFiles => ScanPane.ReadCloudFiles;
     PlaceIndex IWorkspace.Places => _places;
-    int IWorkspace.Parallelism => Parallelism;
+    int IWorkspace.Parallelism => ScanPane.Parallelism;
 
     bool IWorkspace.Confirm(string text, MessageBoxImage image) => Confirm(text, image);
     Task<bool> IWorkspace.RunBusy(string starting, Func<CancellationToken, Task> work) => RunBusy(starting, work);
     IProgress<OperationProgress> IWorkspace.FileProgress(string verb) => FileProgress(verb);
+    void IWorkspace.OpenDatabase(string path, bool create) => OpenDatabase(path, create);
+    void IWorkspace.ShowProgress(double? percent, string text, string? current) => ShowProgress(percent, text, current);
+    void IWorkspace.Log(IEnumerable<string> lines, string? heading) => LogPane.Add(lines, heading);
+    void IWorkspace.SaveText(string path, string text) => SaveText(path, text);
     void IWorkspace.LogResult(string heading, OperationResult result, string verb) => LogResult(heading, result, verb);
     void IWorkspace.Status(string text) => Status(text);
     Task IWorkspace.DeleteFiles(IReadOnlyList<FileRow> files) => DeleteRows(files);

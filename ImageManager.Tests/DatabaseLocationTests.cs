@@ -25,6 +25,14 @@ public sealed class DatabaseLocationTests : IDisposable
         Assert.Equal(path, DatabaseLocation.For(_test.Source));
     }
 
+    [Theory]
+    [InlineData(@"C:\Photos\a.db", @"c:\photos\A.DB", true)]
+    [InlineData(@"C:\Photos\a.db", @"C:\Photos\x\..\a.db", true)]
+    [InlineData(@"C:\Photos\a.db", @"C:\Photos\b.db", false)]
+    [InlineData("", "", false)]
+    [InlineData("a\0b", "a\0b", false)]
+    public void Paths_are_the_same_however_they_are_written(string a, string b, bool same) => Assert.Equal(same, DatabaseLocation.IsSame(a, b));
+
     [Fact]
     public async Task A_moved_folder_keeps_its_rows()
     {
