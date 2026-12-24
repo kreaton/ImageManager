@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using ImageManager.Core;
 
 namespace ImageManager.Wpf;
@@ -63,31 +62,11 @@ public sealed class Settings
     private static readonly string LegacyFilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MetaFileIndexer", "settings.json");
 
-    public static Settings Load()
-    {
-        try
-        {
-            var path = File.Exists(FilePath) ? FilePath : LegacyFilePath;
-            if (File.Exists(path))
-                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path)) ?? new();
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-        {
-        }
-        return new();
-    }
+    private static readonly JsonFile<Settings> Stored = new(FilePath);
 
-    public void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-        }
-    }
+    public static Settings Load() => Stored.Load(LegacyFilePath);
+
+    public void Save() => Stored.Save(this);
 
     public string? DatabaseOf(string folder) =>
         FolderDatabases.FirstOrDefault(p => string.Equals(p.Key, folder, StringComparison.OrdinalIgnoreCase)).Value;
