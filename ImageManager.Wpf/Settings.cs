@@ -31,6 +31,7 @@ public sealed class Settings
     public int DuplicateDistance { get; set; } = 4;
     public bool DuplicateList { get; set; }
     public bool DuplicateUseFilter { get; set; } = true;
+    public bool FixUseFilter { get; set; } = true;
     public bool SetDatesOnCopy { get; set; }
 
     // Export tab: every file of a kind into folders below an output folder.

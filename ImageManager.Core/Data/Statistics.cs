@@ -39,14 +39,13 @@ public sealed class Statistics(string databasePath) : IDisposable
 
     public Overview Overview(long? root)
     {
-        var where = root is null ? "" : "WHERE f.root_id = @root";
         var join = root is null ? "" : "JOIN files f ON f.id = m.file_id AND f.root_id = @root";
         long Count(string sql) => Query(sql, root, r => r.GetInt64(0))[0];
 
         var totals = Query($"""
             SELECT COUNT(*), COALESCE(SUM(size), 0), COUNT(DISTINCT directory), COUNT(DISTINCT extension),
                    COUNT(error), COUNT(sha256)
-            FROM files f {where}
+            FROM files f {RootWhere(root)}
             """, root, r => (Files: r.GetInt64(0), Bytes: r.GetInt64(1), Folders: r.GetInt64(2), Extensions: r.GetInt64(3),
                 Errors: r.GetInt64(4), Hashed: r.GetInt64(5)))[0];
         var lastScan = Query(root is null ? "SELECT MAX(last_scan) FROM roots" : "SELECT last_scan FROM roots WHERE id = @root",
@@ -65,8 +64,8 @@ public sealed class Statistics(string databasePath) : IDisposable
             File.Exists(DatabasePath) ? new FileInfo(DatabasePath).Length : 0,
             Count($"SELECT COUNT(*) FROM locations m {join}"),
             Count($"SELECT COUNT(*) FROM locations m {join} WHERE m.place IS NOT NULL"),
-            Count($"SELECT COUNT(*) FROM files f WHERE problem IS NOT NULL {(root is null ? "" : "AND f.root_id = @root")}"),
-            Count($"SELECT COUNT(*) FROM files f WHERE best_date_source NOT IN ('file_created', 'file_modified') {(root is null ? "" : "AND f.root_id = @root")}"));
+            Count($"SELECT COUNT(*) FROM files f WHERE problem IS NOT NULL {AndRoot(root)}"),
+            Count($"SELECT COUNT(*) FROM files f WHERE best_date_source NOT IN ('file_created', 'file_modified') {AndRoot(root)}"));
     }
 
     public IReadOnlyList<KindStat> Kinds(long? root) => Query($"""
@@ -123,13 +122,13 @@ public sealed class Statistics(string databasePath) : IDisposable
     public IReadOnlyList<YearStat> Years(long? root) => Query($"""
         SELECT CAST(substr(best_date, 1, 4) AS INTEGER) AS year, COUNT(*), SUM(size),
                SUM(kind = 'image'), SUM(kind = 'video')
-        FROM files f WHERE best_date IS NOT NULL {(root is null ? "" : "AND f.root_id = @root")}
+        FROM files f WHERE best_date IS NOT NULL {AndRoot(root)}
         GROUP BY year ORDER BY year DESC
         """, root, r => new YearStat(r.GetInt32(0), r.GetInt64(1), r.GetInt64(2), r.GetInt64(3), r.GetInt64(4)));
 
     public IReadOnlyList<MonthStat> Months(long? root) => Query($"""
         SELECT substr(best_date, 1, 7) AS month, COUNT(*), SUM(size), SUM(kind = 'image'), SUM(kind = 'video')
-        FROM files f WHERE best_date IS NOT NULL {(root is null ? "" : "AND f.root_id = @root")}
+        FROM files f WHERE best_date IS NOT NULL {AndRoot(root)}
         GROUP BY month ORDER BY month DESC
         """, root, r => new MonthStat(r.GetString(0), r.GetInt64(1), r.GetInt64(2), r.GetInt64(3), r.GetInt64(4)));
 
@@ -144,7 +143,7 @@ public sealed class Statistics(string databasePath) : IDisposable
     /// <summary>Each extension with what the files under it really are, and whether that fits.</summary>
     public IReadOnlyList<ContentStat> ExtensionContents(long? root) => Query($"""
         SELECT extension, content_type, COUNT(*) FROM files f
-        WHERE content_type IS NOT NULL {(root is null ? "" : "AND f.root_id = @root")}
+        WHERE content_type IS NOT NULL {AndRoot(root)}
         GROUP BY extension, content_type ORDER BY extension, COUNT(*) DESC
         """, root, r => new ContentStat(r.GetString(0), r.GetString(1), r.GetInt64(2),
             r.GetString(1) is not ("unknown" or "empty") &&
@@ -152,8 +151,7 @@ public sealed class Statistics(string databasePath) : IDisposable
 
     private IReadOnlyList<CountStat> Counts(string expression, long? root, string? condition = null)
     {
-        var where = string.Join(" AND ", new[] { condition, root is null ? null : "f.root_id = @root" }.Where(c => c is not null));
-        where = where.Length == 0 ? "" : "WHERE " + where;
+        var where = condition is null ? RootWhere(root) : $"WHERE {condition} {AndRoot(root)}";
         return Query($"""
             SELECT {expression} AS name, COUNT(*), SUM(size), 100.0 * COUNT(*) / MAX(1, (SELECT COUNT(*) FROM files f {where}))
             FROM files f {where} GROUP BY 1 ORDER BY COUNT(*) DESC
@@ -165,7 +163,7 @@ public sealed class Statistics(string databasePath) : IDisposable
         SELECT COALESCE(l.country, '(not located)'), {(level is "region" or "place" ? "COALESCE(l.region, '')" : "''")},
                {(level == "place" ? "COALESCE(l.place, '')" : "''")}, COUNT(*), MIN(f.best_date), MAX(f.best_date)
         FROM locations l JOIN files f ON f.id = l.file_id
-        {(root is null ? "" : "WHERE f.root_id = @root")}
+        {RootWhere(root)}
         GROUP BY 1, 2, 3 ORDER BY COUNT(*) DESC
         """, root, r => new PlaceStat(r.GetString(0), r.GetString(1), r.GetString(2), r.GetInt64(3), Str(r, 4), Str(r, 5)));
 
@@ -176,12 +174,12 @@ public sealed class Statistics(string databasePath) : IDisposable
                MIN(f.best_date), MAX(f.best_date)
         FROM (SELECT file_id, make, model FROM image_meta UNION ALL SELECT file_id, make, model FROM media_meta) i
         JOIN files f ON f.id = i.file_id
-        WHERE (i.make IS NOT NULL OR i.model IS NOT NULL) {(root is null ? "" : "AND f.root_id = @root")}
+        WHERE (i.make IS NOT NULL OR i.model IS NOT NULL) {AndRoot(root)}
         GROUP BY camera ORDER BY COUNT(*) DESC
         """, root, r => new CameraStat(r.GetString(0), r.GetInt64(1), Str(r, 2), Str(r, 3)));
 
     public IReadOnlyList<ErrorStat> Errors(long? root, int count = 2000) => Query($"""
-        SELECT path, error FROM files f WHERE error IS NOT NULL {(root is null ? "" : "AND f.root_id = @root")}
+        SELECT path, error FROM files f WHERE error IS NOT NULL {AndRoot(root)}
         ORDER BY path LIMIT {count}
         """, root, r => new ErrorStat(r.GetString(0), r.GetString(1)));
 
@@ -216,6 +214,9 @@ public sealed class Statistics(string databasePath) : IDisposable
     }
 
     private static string RootWhere(long? root) => root is null ? "" : "WHERE f.root_id = @root";
+
+    /// <summary>The same, after another condition.</summary>
+    private static string AndRoot(long? root) => root is null ? "" : "AND f.root_id = @root";
 
     private static string? Str(SqliteDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
 

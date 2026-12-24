@@ -33,7 +33,7 @@ public partial class MainWindow : IWorkspace
     void IWorkspace.ShowFilesOf(PlaceStat place)
     {
         FilesPane.ShowPlace(place);
-        SelectTab("Files");
+        Tabs.SelectedItem = FilesTab;
     }
 
     void IWorkspace.DatabaseChanged(IReadOnlyCollection<FileRow>? moved)

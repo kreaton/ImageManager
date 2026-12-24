@@ -44,6 +44,32 @@ public sealed class LookAlikeTests : IDisposable
     }
 
     [Fact]
+    public async Task Only_the_files_that_fit_the_filter_are_compared()
+    {
+        _test.Write(@"chosen\one.jpg", Blocks(1));
+        _test.Write(@"chosen\two.jpg", Blocks(1, 320, 240));
+        _test.Write(@"other\three.jpg", Blocks(1, 480, 360));
+        await Scanner.RunAsync(new ScanOptions(_test.Source, _test.Database) { CheckQuality = false }); // so without fingerprints
+        var chosen = new FileFilter { Folder = "chosen", HasGps = false, Where = "size > 0 OR size = 0" };
+        Assert.Equal(3, Duplicates.CountWithoutDHash(_test.Database));
+        Assert.Equal(2, Duplicates.CountWithoutDHash(_test.Database, chosen));
+        await Scan();
+        Assert.Equal(0, Duplicates.CountWithoutDHash(_test.Database));
+        Assert.Equal(3, Assert.Single(Duplicates.FindLookAlikes(_test.Database, 4)).Files.Count);
+        Assert.Equal(["one.jpg", "two.jpg"], Assert.Single(Duplicates.FindLookAlikes(_test.Database, 4, chosen)).Files.Select(f => f.Name));
+        Assert.Empty(Duplicates.FindLookAlikes(_test.Database, 4, chosen with { Camera = "none" }));
+        Assert.Empty(Duplicates.Find(_test.Database, DuplicateKeys.Size, chosen));
+    }
+
+    [Fact]
+    public void A_filter_is_empty_until_something_is_chosen()
+    {
+        Assert.True(new FileFilter().IsEmpty);
+        Assert.False(new FileFilter { HasGps = false }.IsEmpty);
+        Assert.True((new FileFilter { Name = "a" } with { Name = null }).IsEmpty);
+    }
+
+    [Fact]
     public async Task Resized_and_resaved_copies_are_grouped_around_the_largest()
     {
         _test.Write("original.jpg", Blocks(1));

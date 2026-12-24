@@ -8,7 +8,7 @@
             <ComboBox x:Name="RootBox" MinWidth="320" HorizontalAlignment="Left" SelectionChanged="OnRootChanged" />
         </DockPanel>
         <TabControl x:Name="Sections" SelectionChanged="OnSectionChanged">
-            <TabItem Header="Overview">
+            <TabItem x:Name="OverviewSection" Header="Overview">
                 <Grid Margin="0,8,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" MinWidth="340" />
@@ -38,7 +38,7 @@
                     </DataGrid>
                 </Grid>
             </TabItem>
-            <TabItem Header="Extensions">
+            <TabItem x:Name="ExtensionsSection" Header="Extensions">
                 <DataGrid x:Name="ExtensionsGrid" Margin="0,8,0,0">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Extension" Binding="{Binding Extension}" Width="120" />
@@ -51,7 +51,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
-            <TabItem Header="Contents">
+            <TabItem x:Name="ContentsSection" Header="Contents">
                 <Grid Margin="0,8,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -74,7 +74,7 @@
                     </DataGrid>
                 </Grid>
             </TabItem>
-            <TabItem Header="By year">
+            <TabItem x:Name="YearsSection" Header="By year">
                 <DataGrid x:Name="YearsGrid" Margin="0,8,0,0" ToolTip="By best date: when photos and videos were taken, other files by their earliest file date">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Year" Binding="{Binding Year}" Width="80" />
@@ -85,7 +85,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
-            <TabItem Header="By month">
+            <TabItem x:Name="MonthsSection" Header="By month">
                 <DataGrid x:Name="MonthsGrid" Margin="0,8,0,0">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Month" Binding="{Binding Month}" Width="100" />
@@ -96,7 +96,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
-            <TabItem Header="Date sources">
+            <TabItem x:Name="DateSourcesSection" Header="Date sources">
                 <DataGrid x:Name="DateSourcesGrid" Margin="0,8,0,0" ToolTip="Where each file's best date came from">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Best date from" Binding="{Binding Name}" Width="*" />
@@ -105,7 +105,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
-            <TabItem Header="Places">
+            <TabItem x:Name="PlacesSection" Header="Places">
                 <DockPanel Margin="0,8,0,0">
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                         <TextBlock Text="By" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -128,7 +128,7 @@
                     </DataGrid>
                 </DockPanel>
             </TabItem>
-            <TabItem Header="Cameras">
+            <TabItem x:Name="CamerasSection" Header="Cameras">
                 <DataGrid x:Name="CamerasGrid" Margin="0,8,0,0">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Camera" Binding="{Binding Camera}" Width="*" />
@@ -138,7 +138,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
-            <TabItem Header="Largest files">
+            <TabItem x:Name="LargestFilesSection" Header="Largest files">
                 <DataGrid x:Name="LargestFilesGrid" Margin="0,8,0,0" MouseDoubleClick="OnPathDoubleClick">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Size" Binding="{Binding Size, Converter={StaticResource Bytes}}" SortMemberPath="Size" ElementStyle="{StaticResource RightCell}" Width="100" />
@@ -148,7 +148,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
-            <TabItem Header="Largest folders">
+            <TabItem x:Name="LargestFoldersSection" Header="Largest folders">
                 <DataGrid x:Name="FoldersGrid" Margin="0,8,0,0" MouseDoubleClick="OnPathDoubleClick" ToolTip="Sizes include all subfolders">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Size" Binding="{Binding Bytes, Converter={StaticResource Bytes}}" SortMemberPath="Bytes" ElementStyle="{StaticResource RightCell}" Width="100" />
@@ -159,7 +159,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
-            <TabItem Header="Problems">
+            <TabItem x:Name="ProblemsSection" Header="Problems">
                 <Grid Margin="0,8,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />

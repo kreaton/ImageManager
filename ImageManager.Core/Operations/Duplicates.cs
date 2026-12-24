@@ -49,16 +49,13 @@ public static class Duplicates
 
         using var connection = Schema.OpenReadOnly(databasePath);
         using var command = connection.CreateCommand();
-        var where = FileQuery.BuildWhere(filter ?? new FileFilter(), command);
         var (key, condition) = KeyExpression(keys);
+        var where = FileQuery.BuildWhere(filter ?? new FileFilter(), command, $"f.size > 0 AND {condition}");
         command.CommandText = $"""
             WITH k AS (
                 SELECT f.id, {key} AS gk
-                FROM files f
-                LEFT JOIN image_meta i ON i.file_id = f.id
-                LEFT JOIN media_meta m ON m.file_id = f.id
-                LEFT JOIN locations l ON l.file_id = f.id
-                {(where.Length == 0 ? "WHERE" : where + " AND")} f.size > 0 AND {condition}
+                {FileQuery.From}
+                {where}
             )
             SELECT id, gk FROM k
             WHERE gk IN (SELECT gk FROM k GROUP BY gk HAVING COUNT(*) > 1)
@@ -107,16 +104,12 @@ public static class Duplicates
         var photos = new List<(long Id, ulong Hash, long Pixels, long Size)>();
         using (var command = connection.CreateCommand())
         {
-            var where = FileQuery.BuildWhere(filter ?? new FileFilter(), command);
             // A hash of all zeros or all ones is a picture with no detail at all (one flat tone): not worth matching.
+            var where = FileQuery.BuildWhere(filter ?? new FileFilter(), command, "q.dhash IS NOT NULL AND q.dhash NOT IN (0, -1)");
             command.CommandText = $"""
                 SELECT f.id, q.dhash, COALESCE(i.width * i.height, 0), f.size
-                FROM files f
-                JOIN image_quality q ON q.file_id = f.id
-                LEFT JOIN image_meta i ON i.file_id = f.id
-                LEFT JOIN media_meta m ON m.file_id = f.id
-                LEFT JOIN locations l ON l.file_id = f.id
-                {(where.Length == 0 ? "WHERE" : where + " AND")} q.dhash IS NOT NULL AND q.dhash NOT IN (0, -1)
+                {FileQuery.FromWithQuality}
+                {where}
                 """;
             using var r = command.ExecuteReader();
             while (r.Read())
@@ -178,18 +171,10 @@ public static class Duplicates
     {
         using var connection = Schema.OpenReadOnly(databasePath);
         using var command = connection.CreateCommand();
-        var where = FileQuery.BuildWhere(filter ?? new FileFilter(), command);
         var extensions = string.Join(", ", ImageQuality.Extensions.Select(e => $"'{e}'"));
-        command.CommandText = $"""
-            SELECT COUNT(*)
-            FROM files f
-            LEFT JOIN image_quality q ON q.file_id = f.id
-            LEFT JOIN image_meta i ON i.file_id = f.id
-            LEFT JOIN media_meta m ON m.file_id = f.id
-            LEFT JOIN locations l ON l.file_id = f.id
-            {(where.Length == 0 ? "WHERE" : where + " AND")} f.size > 0 AND lower(f.extension) IN ({extensions})
-                AND q.dhash IS NULL AND q.error IS NULL
-            """;
+        var where = FileQuery.BuildWhere(filter ?? new FileFilter(), command,
+            $"f.size > 0 AND lower(f.extension) IN ({extensions}) AND q.dhash IS NULL AND q.error IS NULL");
+        command.CommandText = $"SELECT COUNT(*) {FileQuery.FromWithQuality} {where}";
         return Convert.ToInt64(command.ExecuteScalar());
     }
 

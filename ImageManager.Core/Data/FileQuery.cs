@@ -113,11 +113,25 @@ public sealed record FileFilter
 
     /// <summary>A condition in SQL on file_view (columns such as size, best_date, make, country), for anything else.</summary>
     public string? Where { get; init; }
+
+    /// <summary>Whether every file fits.</summary>
+    public bool IsEmpty => this == new FileFilter();
 }
 
 /// <summary>Reads lists of files and the values to filter by.</summary>
 public static class FileQuery
 {
+    /// <summary>The files with the tables that <see cref="BuildWhere"/> uses.</summary>
+    internal const string From = """
+        FROM files f
+        LEFT JOIN image_meta i ON i.file_id = f.id
+        LEFT JOIN media_meta m ON m.file_id = f.id
+        LEFT JOIN locations l ON l.file_id = f.id
+        """;
+
+    /// <summary>The same with the quality check. Apart, because counting takes longer with a table that isn't needed.</summary>
+    internal const string FromWithQuality = From + "\nLEFT JOIN image_quality q ON q.file_id = f.id";
+
     internal const string Select = """
         SELECT f.id, f.root_id, f.path, f.directory, f.name, f.extension, f.kind, f.size, f.created_utc, f.modified_utc,
                f.best_date, f.best_date_source, f.content_type, f.problem, f.sha256,
@@ -126,12 +140,7 @@ public static class FileQuery
                COALESCE(i.width, m.width), COALESCE(i.height, m.height), m.duration,
                l.latitude, l.longitude, l.place, l.region, l.country, f.attributes,
                q.sharpness, q.brightness, q.contrast, q.problems, q.error
-        FROM files f
-        LEFT JOIN image_meta i ON i.file_id = f.id
-        LEFT JOIN media_meta m ON m.file_id = f.id
-        LEFT JOIN locations l ON l.file_id = f.id
-        LEFT JOIN image_quality q ON q.file_id = f.id
-        """;
+        """ + "\n" + FromWithQuality;
 
     /// <summary>The files matching the filter, at most <paramref name="limit"/>, and how many match in all.</summary>
     public static (List<FileRow> Rows, long Total) Find(string databasePath, FileFilter filter, int limit = 100_000,
@@ -140,8 +149,7 @@ public static class FileQuery
         using var connection = Schema.OpenReadOnly(databasePath);
         using var command = connection.CreateCommand();
         var where = BuildWhere(filter, command);
-        command.CommandText = $"SELECT COUNT(*) FROM files f LEFT JOIN image_meta i ON i.file_id = f.id " +
-                              $"LEFT JOIN media_meta m ON m.file_id = f.id LEFT JOIN locations l ON l.file_id = f.id {where}";
+        command.CommandText = $"SELECT COUNT(*) {From} {where}";
         var found = Schema.Interruptible(connection, cancellationToken, () =>
         {
             var total = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
@@ -210,7 +218,11 @@ public static class FileQuery
 
     private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
 
-    internal static string BuildWhere(FileFilter filter, SqliteCommand command)
+    /// <summary>
+    /// The WHERE for a filter, on the tables of <see cref="From"/>, with its values as parameters of the command; empty
+    /// when every file fits. <paramref name="also"/> is a condition that always applies.
+    /// </summary>
+    internal static string BuildWhere(FileFilter filter, SqliteCommand command, string? also = null)
     {
         var parts = new List<string>();
         var n = 0;
@@ -262,6 +274,8 @@ public static class FileQuery
             parts.Add("f.id IN (SELECT file_id FROM image_quality WHERE problems IS NOT NULL OR error IS NOT NULL)");
         if (Clean(filter.Where) is { } where)
             parts.Add($"f.id IN (SELECT id FROM file_view WHERE {where})");
+        if (also is not null)
+            parts.Add(also);
         return parts.Count == 0 ? "" : "WHERE " + string.Join(" AND ", parts);
     }
 

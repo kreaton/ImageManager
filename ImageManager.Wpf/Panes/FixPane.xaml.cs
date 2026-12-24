@@ -15,6 +15,7 @@ public partial class FixPane : UserControl
 {
     /// <summary>Null until <see cref="Attach"/>: the controls raise events while they are being made.</summary>
     private IWorkspace? _workspace;
+    private FilesFilterChoice? _filter;
 
     public FixPane() => InitializeComponent();
 
@@ -25,6 +26,8 @@ public partial class FixPane : UserControl
     public void Attach(IWorkspace workspace)
     {
         _workspace = workspace;
+        _filter = new FilesFilterChoice(this, UseFilterBox, workspace, workspace.Settings.FixUseFilter, on => workspace.Settings.FixUseFilter = on,
+            listed: () => RowsGrid.ItemsSource is not null, Find);
         ShowKind();
     }
 
@@ -112,7 +115,7 @@ public partial class FixPane : UserControl
 
     private async Task Find()
     {
-        var filter = UseFilterBox.IsChecked == true ? Workspace.Filter : null;
+        var filter = _filter!.Use();
         var database = Workspace.Database;
         var fileDated = FileDatedBox.IsChecked == true;
         // Read the controls here: the search runs on another thread, which may not touch them.
@@ -131,7 +134,7 @@ public partial class FixPane : UserControl
             })))
             return;
         RowsGrid.ItemsSource = items;
-        StatusText.Text = $"{items!.Count:N0} files" + (unread > 0 ? $" · {unread:N0} JPEGs haven't been read to the end yet" : "");
+        StatusText.Text = FilesFilterChoice.Among(filter) + $"{items!.Count:N0} files" + (unread > 0 ? $" · {unread:N0} JPEGs haven't been read to the end yet" : "");
         Workspace.Status("");
     }
 

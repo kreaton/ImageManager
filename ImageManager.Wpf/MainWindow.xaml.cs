@@ -51,7 +51,7 @@ public partial class MainWindow : Window
             ScanPane.OpenDatabase();
             // Nothing scanned yet: start where the scanning is.
             if (_roots.Count == 0)
-                SelectTab("Scan");
+                Tabs.SelectedItem = ScanTab;
             if (_settings.LoadGeoIndexAtStart)
                 await _places.LoadAsync();
         };
@@ -82,11 +82,9 @@ public partial class MainWindow : Window
         };
     }
 
-    private void SelectTab(string header) => Tabs.SelectedItem = Tabs.Items.OfType<TabItem>().First(t => (string)t.Header == header);
-
     private void OnDatabaseButton(object sender, RoutedEventArgs e)
     {
-        SelectTab("Scan");
+        Tabs.SelectedItem = ScanTab;
         // The tab's content is only there after a layout.
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, ScanPane.FocusDatabase);
     }
@@ -205,16 +203,6 @@ public partial class MainWindow : Window
     }
 
     private void OnAbout(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
-
-    private void OnTabChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (e.Source != Tabs)
-            return;
-        if (Tabs.SelectedItem is TabItem { Header: "Duplicates" })
-            DuplicatesPane.RefreshIfChanged();
-        if (Tabs.SelectedItem is TabItem { Header: "Export" })
-            Export.ShowIfChanged();
-    }
 
     // ---------------------------------------------------------------- long operations
 

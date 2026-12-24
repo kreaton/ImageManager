@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -15,13 +16,53 @@ public partial class StatisticsPane : UserControl
     /// <summary>Null until <see cref="Attach"/>: the controls raise events while they are being made.</summary>
     private IWorkspace? _workspace;
 
+    /// <summary>
+    /// What each section reads, for one scanned folder or all of them, in the background. The result shows it, on the
+    /// window's thread.
+    /// </summary>
+    private readonly Dictionary<TabItem, Func<Statistics, long?, Action>> _sections;
+
     /// <summary>The sections that show the database as it is.</summary>
     private readonly HashSet<TabItem> _loaded = [];
 
     /// <summary>Counts the resets, so an answer from before one isn't shown.</summary>
     private int _generation;
 
-    public StatisticsPane() => InitializeComponent();
+    /// <summary>By country, region or place. A field, because the background may not read the box.</summary>
+    private volatile string _placeLevel;
+
+    public StatisticsPane()
+    {
+        _placeLevel = "place"; // the box sets it while it is being made
+        InitializeComponent();
+        _sections = new()
+        {
+            [OverviewSection] = (s, root) => Show(OverviewList, OverviewRows(s.Overview(root), root, s.DatabasePath)) + Show(KindsGrid, s.Kinds(root)),
+            [ExtensionsSection] = (s, root) => Show(ExtensionsGrid, s.Extensions(root)),
+            [ContentsSection] = (s, root) => Show(ContentsGrid, s.ContentTypes(root)) + Show(ExtensionContentsGrid, s.ExtensionContents(root)),
+            [YearsSection] = (s, root) => Show(YearsGrid, s.Years(root)),
+            [MonthsSection] = (s, root) => Show(MonthsGrid, s.Months(root)),
+            [DateSourcesSection] = (s, root) => Show(DateSourcesGrid, s.DateSources(root)),
+            [PlacesSection] = ReadPlaces,
+            [CamerasSection] = (s, root) => Show(CamerasGrid, s.Cameras(root)),
+            [LargestFilesSection] = (s, root) => Show(LargestFilesGrid, s.LargestFiles(root)),
+            [LargestFoldersSection] = (s, root) => Show(FoldersGrid, s.LargestFolders(root)),
+            [ProblemsSection] = (s, root) => Show(ProblemsGrid, s.Problems(root)) + Show(ErrorsGrid, s.Errors(root)),
+        };
+    }
+
+    private static Action Show(ItemsControl list, IEnumerable items) => () => list.ItemsSource = items;
+
+    private Action ReadPlaces(Statistics statistics, long? root)
+    {
+        var level = _placeLevel;
+        var places = statistics.Places(root, level);
+        return () =>
+        {
+            if (level == _placeLevel) // otherwise another one is being read
+                PlacesGrid.ItemsSource = places;
+        };
+    }
 
     /// <summary>Connects the pane to its window.</summary>
     public void Attach(IWorkspace workspace)
@@ -54,8 +95,6 @@ public partial class StatisticsPane : UserControl
 
     private long? Root => RootBox.SelectedItem is RootInfo { Id: > 0 } root ? root.Id : null;
 
-    private string PlaceLevel => (PlaceLevelBox.SelectedItem as ComboBoxItem)?.Content as string ?? "place";
-
     /// <summary>Forgets what the sections show, so each is read again when it is next shown.</summary>
     public void Reset()
     {
@@ -76,7 +115,8 @@ public partial class StatisticsPane : UserControl
 
     private void OnPlaceLevelChanged(object sender, SelectionChangedEventArgs e)
     {
-        _loaded.RemoveWhere(t => (string)t.Header == "Places");
+        _placeLevel = (e.AddedItems.OfType<ComboBoxItem>().FirstOrDefault()?.Content as string) ?? "place";
+        _loaded.Remove(PlacesSection);
         LoadSection();
     }
 
@@ -88,74 +128,20 @@ public partial class StatisticsPane : UserControl
         var database = workspace.Database;
         var root = Root;
         var generation = _generation;
-        bool Current() => generation == _generation;
-        Task<T> Read<T>(Func<Statistics, T> query) => Task.Run(() =>
-        {
-            using var statistics = new Statistics(database);
-            return query(statistics);
-        });
-
         Cursor = Cursors.AppStarting;
         try
         {
-            switch ((string)tab.Header)
+            var show = await Task.Run(() =>
             {
-                case "Overview":
-                    var (overview, kinds) = await Read(s => (s.Overview(root), s.Kinds(root)));
-                    if (!Current()) break;
-                    OverviewList.ItemsSource = OverviewRows(overview, root, database);
-                    KindsGrid.ItemsSource = kinds;
-                    break;
-                case "Extensions":
-                    var extensions = await Read(s => s.Extensions(root));
-                    if (Current()) ExtensionsGrid.ItemsSource = extensions;
-                    break;
-                case "Contents":
-                    var (contents, byExtension) = await Read(s => (s.ContentTypes(root), s.ExtensionContents(root)));
-                    if (!Current()) break;
-                    ContentsGrid.ItemsSource = contents;
-                    ExtensionContentsGrid.ItemsSource = byExtension;
-                    break;
-                case "By year":
-                    var years = await Read(s => s.Years(root));
-                    if (Current()) YearsGrid.ItemsSource = years;
-                    break;
-                case "By month":
-                    var months = await Read(s => s.Months(root));
-                    if (Current()) MonthsGrid.ItemsSource = months;
-                    break;
-                case "Date sources":
-                    var sources = await Read(s => s.DateSources(root));
-                    if (Current()) DateSourcesGrid.ItemsSource = sources;
-                    break;
-                case "Places":
-                    var level = PlaceLevel;
-                    var places = await Read(s => s.Places(root, level));
-                    if (Current() && level == PlaceLevel) PlacesGrid.ItemsSource = places;
-                    break;
-                case "Cameras":
-                    var cameras = await Read(s => s.Cameras(root));
-                    if (Current()) CamerasGrid.ItemsSource = cameras;
-                    break;
-                case "Largest files":
-                    var files = await Read(s => s.LargestFiles(root));
-                    if (Current()) LargestFilesGrid.ItemsSource = files;
-                    break;
-                case "Largest folders":
-                    var folders = await Read(s => s.LargestFolders(root));
-                    if (Current()) FoldersGrid.ItemsSource = folders;
-                    break;
-                case "Problems":
-                    var (problems, errors) = await Read(s => (s.Problems(root), s.Errors(root)));
-                    if (!Current()) break;
-                    ProblemsGrid.ItemsSource = problems;
-                    ErrorsGrid.ItemsSource = errors;
-                    break;
-            }
+                using var statistics = new Statistics(database);
+                return _sections[tab](statistics, root);
+            });
+            if (generation == _generation)
+                show();
         }
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
         {
-            if (!Current())
+            if (generation != _generation)
                 return;
             _loaded.Remove(tab);
             workspace.Status("Couldn't read statistics: " + ex.Message);

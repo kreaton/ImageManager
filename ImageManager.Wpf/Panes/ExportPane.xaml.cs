@@ -42,6 +42,7 @@ public partial class ExportPane : UserControl
                            "A file without a value gets a word such as nodate, nolocation or nocamera; a part in [ ] is left out instead, as in [{location} - ]{name}. A name that is taken gets _1, _2 and so on.";
         _workspace = workspace;
         ShowVerb();
+        IsVisibleChanged += (_, _) => ShowIfChanged();
     }
 
     /// <summary>Puts the choices in the settings, without saving them to disk.</summary>
@@ -72,8 +73,11 @@ public partial class ExportPane : UserControl
     /// <summary>The database changed, so an export has to plan again. The list stays as a record of the last one.</summary>
     public void ForgetPlan() => _plan = null;
 
-    /// <summary>Says so when the plan listed isn't what an export would do now. Call when the pane is shown: it can depend on the Files pane.</summary>
-    public void ShowIfChanged()
+    /// <summary>
+    /// Says so when the plan listed isn't what an export would do now, which can depend on the Files pane. It doesn't plan
+    /// again by itself: that can read many files, to find duplicates.
+    /// </summary>
+    private void ShowIfChanged()
     {
         if (_workspace is not null && _plan is not null && _plan.Request != CurrentRequest(_workspace))
             StatusText.Text = "Changed: Preview shows the new plan.";
@@ -175,6 +179,7 @@ public partial class ExportPane : UserControl
     }
 
     private static string Describe(ExportPlan plan) =>
+        FilesFilterChoice.Among(plan.Request.Filter) +
         $"{plan.Count:N0} files ({Format.Bytes(plan.Size)}) will be {(plan.Request.Move ? "moved" : "copied")}" +
         (plan.AlreadyThere > 0 ? $", {plan.AlreadyThere:N0} already there" : "") +
         (plan.Duplicates > 0 ? $", {plan.Duplicates:N0} duplicate{(plan.Duplicates == 1 ? "" : "s")} skipped" : "") +

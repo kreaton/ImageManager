@@ -16,8 +16,7 @@ public partial class DuplicatesPane : UserControl
     /// <summary>Null until <see cref="Attach"/> is done: the controls raise events while they are being made and filled.</summary>
     private IWorkspace? _workspace;
     private List<DuplicateGroupItem> _groups = [];
-    /// <summary>What the groups shown were limited to.</summary>
-    private FileFilter _shownFor = new();
+    private FilesFilterChoice? _filter;
 
     public DuplicatesPane() => InitializeComponent();
 
@@ -49,8 +48,9 @@ public partial class DuplicatesPane : UserControl
         DistanceSlider.Value = Math.Clamp(settings.DuplicateDistance, 0, 12);
         (settings.DuplicateLookAlike ? LooksMode : CopiesMode).IsChecked = true;
         (settings.DuplicateList ? ListViewButton : ThumbsViewButton).IsChecked = true;
-        UseFilterBox.IsChecked = settings.DuplicateUseFilter;
         _workspace = workspace;
+        _filter = new FilesFilterChoice(this, UseFilterBox, workspace, settings.DuplicateUseFilter, on => settings.DuplicateUseFilter = on,
+            listed: () => RowsGrid.ItemsSource is not null, Find);
         ShowMode();
         ShowView();
     }
@@ -144,26 +144,6 @@ public partial class DuplicatesPane : UserControl
         }
     }
 
-    private FileFilter ChosenFilter() => UseFilterBox.IsChecked == true ? Workspace.Filter : new FileFilter();
-
-    private void OnFilterChanged(object sender, RoutedEventArgs e)
-    {
-        if (_workspace is null)
-            return;
-        Settings.DuplicateUseFilter = UseFilterBox.IsChecked == true;
-        RefreshIfChanged();
-    }
-
-    /// <summary>
-    /// Finds again when groups are shown and the criteria they were limited to have changed since. Call when the pane is
-    /// shown: the criteria are on the Files pane.
-    /// </summary>
-    public void RefreshIfChanged()
-    {
-        if (_workspace is { IsBusy: false, HasDatabase: true } && RowsGrid.ItemsSource is not null && ChosenFilter() != _shownFor)
-            _ = Find();
-    }
-
     private DuplicateKeys ChosenKeys()
     {
         var keys = DuplicateKeys.None;
@@ -181,7 +161,7 @@ public partial class DuplicatesPane : UserControl
 
     private async Task Find()
     {
-        var filter = _shownFor = ChosenFilter();
+        var filter = _filter!.Use();
         var database = Workspace.Database;
         List<DuplicateGroup>? groups = null;
         if (LookAlikeMode)
@@ -194,7 +174,7 @@ public partial class DuplicatesPane : UserControl
                     missing = Duplicates.CountWithoutDHash(database, filter);
                 })))
                 return;
-            ShowGroups(groups!, lookAlike: true, missing);
+            ShowGroups(groups!, filter, lookAlike: true, missing);
         }
         else
         {
@@ -207,12 +187,12 @@ public partial class DuplicatesPane : UserControl
             if (!await Workspace.RunBusy("Finding duplicates...", async token => groups = await Task.Run(() =>
                     Duplicates.Find(database, keys, filter, cancellationToken: token))))
                 return;
-            ShowGroups(groups!, lookAlike: false, 0);
+            ShowGroups(groups!, filter, lookAlike: false, 0);
         }
         Workspace.Status("");
     }
 
-    private void ShowGroups(List<DuplicateGroup> groups, bool lookAlike, long withoutFingerprint)
+    private void ShowGroups(List<DuplicateGroup> groups, FileFilter filter, bool lookAlike, long withoutFingerprint)
     {
         var rows = groups.SelectMany(g => g.Files).ToList();
         RowsGrid.ItemsSource = rows;
@@ -228,14 +208,12 @@ public partial class DuplicatesPane : UserControl
         var missing = withoutFingerprint > 0
             ? $" · {withoutFingerprint:N0} photos have no fingerprint yet: scan again with Image quality on to include them"
             : "";
-        StatusText.Text = groups.Count == 0
+        StatusText.Text = FilesFilterChoice.Among(filter) + (groups.Count == 0
             ? (lookAlike ? "No photos that look alike." : "No duplicates found.") + missing
             : lookAlike
                 ? $"{groups.Count:N0} groups, {rows.Count:N0} photos that look alike" + missing
                 : $"{groups.Count:N0} groups, {rows.Count:N0} files, {Format.Bytes(groups.Sum(g => g.Wasted))} in extra copies" +
-                  (ContentBox.IsChecked != true && unhashed > 0 ? $" · {unhashed:N0} not hashed yet: probable, not proven, duplicates" : "");
-        if (_shownFor != new FileFilter())
-            StatusText.Text = "Among the files matching the Files filters: " + StatusText.Text;
+                  (ContentBox.IsChecked != true && unhashed > 0 ? $" · {unhashed:N0} not hashed yet: probable, not proven, duplicates" : ""));
         StatusText.ToolTip = StatusText.Text;
     }
 
@@ -269,7 +247,7 @@ public partial class DuplicatesPane : UserControl
     private async void OnHash(object sender, RoutedEventArgs e)
     {
         var keys = ChosenKeys() & ~DuplicateKeys.Content;
-        var filter = ChosenFilter();
+        var filter = _filter!.Current;
         var database = Workspace.Database;
         var cloud = Workspace.ReadCloudFiles;
         var parallelism = Workspace.Parallelism > 0 ? Workspace.Parallelism : 4;

@@ -126,7 +126,7 @@ Choose what to fix and **Preview**, which lists the files and what would change.
 | Extensions | Renames files whose contents don't fit their extension, such as a PNG or HEIC named .jpg, together with an XMP sidecar |
 | Invalid files | Finds photos and videos that are empty, unreadable or cut off, and deletes them. **Check JPEGs now** reads the JPEGs to the end to find the cut-off ones, unless the scan did |
 
-The contents of a file are never changed. The earlier dates and names are kept only in the **Log**, so save it if you may want them back. Tick **only files matching the Files filters** to look at just part of the database.
+The contents of a file are never changed. The earlier dates and names are kept only in the **Log**, so save it if you may want them back. **Only files matching the Files filters** is ticked at first, as on **Duplicates**: the list has only files that fit the criteria on **Files**, and follows when you change them.
 
 ### Export
 

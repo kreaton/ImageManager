@@ -72,7 +72,6 @@
             <Button x:Name="HashButton" Content="Hash probable matches" Margin="8,0,0,0" Click="OnHash"
                     ToolTip="Hash (SHA-256) the files in the groups found by the other ticked boxes (size if none), and store the hashes, so Same contents can confirm them" />
             <CheckBox x:Name="UseFilterBox" Content="Only files matching the Files filters" Margin="16,0,0,0" VerticalAlignment="Center"
-                      Checked="OnFilterChanged" Unchecked="OnFilterChanged"
                       ToolTip="Compare only the files that fit the criteria on the Files tab with each other. The groups shown follow when you change the criteria. Without criteria, every file takes part" />
             <TextBlock x:Name="StatusText" Style="{StaticResource Hint}" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
         </DockPanel>

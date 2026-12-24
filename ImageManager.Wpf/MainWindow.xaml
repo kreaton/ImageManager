@@ -175,7 +175,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TabControl x:Name="Tabs" Grid.RowSpan="2" SelectedIndex="0" SelectionChanged="OnTabChanged">
+        <TabControl x:Name="Tabs" Grid.RowSpan="2" SelectedIndex="0">
             <!-- The headers are on the title bar, so only the page shows here. -->
             <TabControl.Template>
                 <ControlTemplate TargetType="TabControl">
@@ -184,7 +184,7 @@
             </TabControl.Template>
 
             <!-- ============================================================ Files -->
-            <TabItem Header="Files">
+            <TabItem x:Name="FilesTab" Header="Files">
                 <panes:FilesPane x:Name="FilesPane" />
             </TabItem>
 
@@ -223,7 +223,7 @@
             </TabItem>
 
             <!-- ============================================================ Scan -->
-            <TabItem Header="Scan">
+            <TabItem x:Name="ScanTab" Header="Scan">
                 <panes:ScanPane x:Name="ScanPane" />
             </TabItem>
         </TabControl>
