@@ -1,5 +1,6 @@
 using System.Windows;
 using ImageManager.Core;
+using ImageManager.Core.Geo;
 
 namespace ImageManager.Wpf;
 
@@ -28,6 +29,9 @@ public interface IWorkspace
 
     /// <summary>"Parallel reads" on the Scan pane; 0 is Auto.</summary>
     int Parallelism { get; }
+
+    /// <summary>The GeoNames index, which the Places pane looks after.</summary>
+    PlaceIndex Places { get; }
 
     /// <summary>A long operation is running.</summary>
     bool IsBusy { get; }

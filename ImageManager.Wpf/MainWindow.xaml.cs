@@ -1,13 +1,12 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Navigation;
 using ImageManager.Core;
+using ImageManager.Core.Geo;
 using ImageManager.Wpf.Ui;
 using Microsoft.Win32;
 
@@ -23,6 +22,7 @@ public partial class MainWindow : Window
     private const string AppTitle = "Image Manager";
 
     private readonly Settings _settings = Settings.Load();
+    private readonly PlaceIndex _places = new();
     private CancellationTokenSource? _busy;
     private bool _closeWhenDone;
     private string _loadedDatabase = "";
@@ -46,7 +46,8 @@ public partial class MainWindow : Window
         DuplicatesPane.Attach(this);
         FixPane.Attach(this);
         Export.Attach(this);
-        InitPlaces();
+        PlacesPane.Attach(this);
+        _places.Changed += ShowPlacesHint;
         StatisticsPane.Attach(this);
         SqlPane.Attach(this);
         FilesPane.Attach(this);
@@ -58,7 +59,7 @@ public partial class MainWindow : Window
             if (RootsGrid.ItemsSource is System.Collections.ICollection { Count: 0 })
                 SelectTab("Scan");
             if (_settings.LoadGeoIndexAtStart)
-                await LoadGeoIndexAsync(force: false, quiet: true);
+                await _places.LoadAsync();
         };
         PreviewKeyDown += (_, e) =>
         {
@@ -247,16 +248,11 @@ public partial class MainWindow : Window
         ShowDatabaseState();
         FilesPane.LoadValues();
         StatisticsPane.Reset();
-        UpdateGeoStatus();
+        PlacesPane.ShowState();
+        ShowPlacesHint();
     }
 
     private void OnAbout(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
-
-    private void OnLink(object sender, RequestNavigateEventArgs e)
-    {
-        Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
-        e.Handled = true;
-    }
 
     private void OnTabChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -266,8 +262,6 @@ public partial class MainWindow : Window
             DuplicatesPane.RefreshIfChanged();
         if (Tabs.SelectedItem is TabItem { Header: "Export" })
             Export.ShowIfChanged();
-        if (Tabs.SelectedItem is TabItem { Header: "Places" })
-            UpdateGeoStatus();
     }
 
     // ---------------------------------------------------------------- long operations

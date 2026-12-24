@@ -141,6 +141,12 @@ public partial class MainWindow
         LoadDatabase(create: false);
     }
 
+    /// <summary>Beside the Scan button: whether the scan can add places.</summary>
+    private void ShowPlacesHint() => GeoHint.Text =
+        _places.Index is { } index ? $"Places from {index.Places.Count:N0} GeoNames places."
+        : LocateBox.IsChecked == true ? "Places: no GeoNames index loaded (Places tab), so positions are stored without places."
+        : "";
+
     private void SaveScanSettings()
     {
         _settings.Parallelism = Parallelism;
@@ -150,8 +156,7 @@ public partial class MainWindow
         _settings.CheckQuality = QualityBox.IsChecked == true;
         _settings.ReadCloudFiles = CloudBox.IsChecked == true;
         _settings.LocateWhileScanning = LocateBox.IsChecked == true;
-        _settings.PopulatedPlacesOnly = GeoPopulatedBox.IsChecked == true;
-        _settings.LoadGeoIndexAtStart = GeoAutoLoadBox.IsChecked == true;
+        PlacesPane.KeepSettings();
     }
 
     private void OnScan(object sender, RoutedEventArgs e)
@@ -183,8 +188,8 @@ public partial class MainWindow
         var root = Scanner.NormalizeRoot(folder);
         _settings.SetDatabaseOf(root, SamePath(_loadedDatabase, DatabaseLocation.For(root)) ? null : _loadedDatabase);
 
-        if (LocateBox.IsChecked == true && _geoIndex is null && _geoData.HasPlaces)
-            await LoadGeoIndexAsync(force: false, quiet: true);
+        if (LocateBox.IsChecked == true && _places.Index is null)
+            await _places.LoadAsync();
 
         _settings.AddRecentFolder(folder);
         var text = FolderBox.Text;
@@ -204,7 +209,7 @@ public partial class MainWindow
             CheckQuality = QualityBox.IsChecked == true,
             ReadCloudFiles = CloudBox.IsChecked == true,
             FullRescan = fullRescan ?? FullBox.IsChecked == true,
-            Locator = LocateBox.IsChecked == true ? Locator : null,
+            Locator = LocateBox.IsChecked == true ? _places.Locator : null,
         };
 
         ScanResult? result = null;

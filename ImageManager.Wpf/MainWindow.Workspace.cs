@@ -1,5 +1,6 @@
 using System.Windows;
 using ImageManager.Core;
+using ImageManager.Core.Geo;
 
 namespace ImageManager.Wpf;
 
@@ -13,6 +14,7 @@ public partial class MainWindow : IWorkspace
     bool IWorkspace.IsBusy => _busy is not null;
     FileFilter IWorkspace.Filter => FilesPane.CurrentFilter();
     bool IWorkspace.ReadCloudFiles => CloudBox.IsChecked == true;
+    PlaceIndex IWorkspace.Places => _places;
     int IWorkspace.Parallelism => Parallelism;
 
     bool IWorkspace.Confirm(string text, MessageBoxImage image) => Confirm(text, image);
