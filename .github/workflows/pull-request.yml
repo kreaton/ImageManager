@@ -1,0 +1,47 @@
+name: Pull request
+
+# Shows whether a pull request, such as one from Dependabot, breaks the build or the tests, before it is merged:
+# a push to main is a release right away.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A new push to the pull request makes the run for the earlier one pointless.
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # Dependabot updates the package but not the tool that packs the release, and they belong together.
+      - name: Velopack and vpk have the same version
+        shell: pwsh
+        run: |
+          $package = ([xml](Get-Content ImageManager.Wpf/ImageManager.Wpf.csproj -Raw)).SelectSingleNode("//PackageReference[@Include='Velopack']").Version
+          $tool = [regex]::Match((Get-Content .github/workflows/release.yml -Raw), 'install -g vpk --version (\S+)').Groups[1].Value
+          if ($package -ne $tool) {
+            Write-Host "::error file=.github/workflows/release.yml::The Velopack package is $package, but the release installs vpk $tool. Give both the same version."
+            exit 1
+          }
+          Write-Host "Both are $package"
+
+      # The tests only cover ImageManager.Core, so this is what checks the app itself.
+      - name: Build
+        run: dotnet build ImageManager.slnx -c Release
+
+      - name: Test
+        run: dotnet test ImageManager.Tests -c Release --no-build
