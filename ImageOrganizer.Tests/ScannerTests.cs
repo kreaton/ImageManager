@@ -111,6 +111,27 @@ public sealed class ScannerTests : IDisposable
     }
 
     [Fact]
+    public async Task Cameras_are_offered_as_listed_and_find_their_own_files()
+    {
+        _test.Write("a.jpg", new TestJpeg { Make = "Apple", Model = "iPhone 6", Content = 1 }.ToBytes());
+        _test.Write("b.jpg", new TestJpeg { Make = "Apple", Model = "iPhone 6", Content = 2 }.ToBytes());
+        _test.Write("c.jpg", new TestJpeg { Make = "Apple", Model = "iPhone 6s", Content = 3 }.ToBytes());
+        _test.Write("d.jpg", new TestJpeg { Make = "Canon", Model = "Canon EOS 5D", Content = 4 }.ToBytes());
+        _test.Write("e.jpg", new TestJpeg { Content = 5 }.ToBytes());
+        _test.Write("notes.txt", "hello");
+        await _test.Scan();
+
+        var cameras = FileQuery.Values(_test.Database, "camera");
+        Assert.Equal("Apple iPhone 6", cameras[0]);
+        Assert.Equal(["Apple iPhone 6", "Apple iPhone 6s", "Canon EOS 5D"], cameras.Order());
+        IEnumerable<string> Names(string? camera) => _test.Rows(new FileFilter { Camera = camera }).Select(r => r.Name).Order();
+        Assert.Equal(["a.jpg", "b.jpg"], Names("Apple iPhone 6"));
+        Assert.Equal(["d.jpg"], Names("Canon EOS 5D"));
+        Assert.Equal(["e.jpg", "notes.txt"], Names("(none)"));
+        Assert.Equal(6, Names(null).Count());
+    }
+
+    [Fact]
     public async Task Filters_combine_and_statistics_count_by_year()
     {
         _test.Write(@"2010\a.jpg", new TestJpeg { DateTimeOriginal = "2010:05:01 10:00:00", Content = 1 }.ToBytes());

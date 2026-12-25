@@ -59,7 +59,8 @@
                 <TextBox x:Name="FilterMaxSize" Width="70" Margin="0" KeyDown="OnFilterKeyDown" ToolTip="At most, in MB" />
             </StackPanel>
             <TextBlock Grid.Row="1" Grid.Column="6" Text="Camera" />
-            <TextBox x:Name="FilterCamera" Grid.Row="1" Grid.Column="7" KeyDown="OnFilterKeyDown" ToolTip="Part of the camera make or model" />
+            <ComboBox x:Name="FilterCamera" Grid.Row="1" Grid.Column="7"
+                      ToolTip="The cameras in the database, the one with most files first; (none) is files without a camera" />
 
             <TextBlock Grid.Row="2" Text="Country" />
             <ComboBox x:Name="FilterCountry" Grid.Row="2" Grid.Column="1" IsEditable="True" KeyDown="OnFilterKeyDown" />

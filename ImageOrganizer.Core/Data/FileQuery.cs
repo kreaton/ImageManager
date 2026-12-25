@@ -104,7 +104,7 @@ public sealed record FileFilter
     /// <summary>Part of the place name.</summary>
     public string? Place { get; init; }
 
-    /// <summary>Part of the camera make or model.</summary>
+    /// <summary>The camera as <see cref="FileRow.Camera"/> has it, or "(none)" for files without one.</summary>
     public string? Camera { get; init; }
 
     public bool? HasGps { get; init; }
@@ -134,11 +134,16 @@ public static class FileQuery
     /// <summary>The same with the quality check. Apart, because counting takes longer with a table that isn't needed.</summary>
     internal const string FromWithQuality = From + "\nLEFT JOIN image_quality q ON q.file_id = f.id";
 
-    internal const string Select = """
+    /// <summary>The camera of a file as the lists show it: make and model, the make once; NULL when neither is known.</summary>
+    private const string CameraName = """
+        NULLIF(CASE WHEN COALESCE(i.model, m.model) LIKE TRIM(COALESCE(i.make, m.make)) || '%' THEN TRIM(COALESCE(i.model, m.model))
+                    ELSE TRIM(COALESCE(i.make, m.make, '') || ' ' || COALESCE(i.model, m.model, '')) END, '')
+        """;
+
+    internal const string Select = $"""
         SELECT f.id, f.root_id, f.path, f.directory, f.name, f.extension, f.kind, f.size, f.created_utc, f.modified_utc,
                f.best_date, f.best_date_source, f.content_type, f.problem, f.sha256,
-               CASE WHEN COALESCE(i.model, m.model) LIKE TRIM(COALESCE(i.make, m.make)) || '%' THEN TRIM(COALESCE(i.model, m.model))
-                    ELSE NULLIF(TRIM(COALESCE(i.make, m.make, '') || ' ' || COALESCE(i.model, m.model, '')), '') END AS camera,
+               {CameraName} AS camera,
                COALESCE(i.width, m.width), COALESCE(i.height, m.height), m.duration,
                l.latitude, l.longitude, l.place, l.region, l.country, f.attributes,
                q.sharpness, q.brightness, q.contrast, q.problems, q.error
@@ -267,7 +272,7 @@ public static class FileQuery
         if (Clean(filter.Place) is { } place)
             parts.Add($"l.place LIKE {Param("%" + Escape(place) + "%")} ESCAPE '\\'");
         if (Clean(filter.Camera) is { } camera)
-            parts.Add($"(COALESCE(i.make, m.make, '') || ' ' || COALESCE(i.model, m.model, '')) LIKE {Param("%" + Escape(camera) + "%")} ESCAPE '\\'");
+            parts.Add(camera == ChoiceList.None ? $"{CameraName} IS NULL" : $"{CameraName} = {Param(camera)}");
         if (filter.HasGps is { } gps)
             parts.Add(gps ? "l.file_id IS NOT NULL" : "l.file_id IS NULL");
         if (filter.ProblemsOnly)
@@ -303,6 +308,7 @@ public static class FileQuery
             "kind" => ("files f", "f.kind"),
             "country" => ("locations l JOIN files f ON f.id = l.file_id", "l.country"),
             "region" => ("locations l JOIN files f ON f.id = l.file_id", "l.region"),
+            "camera" => ("files f LEFT JOIN image_meta i ON i.file_id = f.id LEFT JOIN media_meta m ON m.file_id = f.id", CameraName),
             _ => throw new ArgumentException($"Unknown column {column}", nameof(column)),
         };
         using var connection = Schema.OpenReadOnly(databasePath);
