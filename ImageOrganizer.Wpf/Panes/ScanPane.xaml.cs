@@ -34,8 +34,7 @@ public partial class ScanPane : UserControl
     {
         _workspace = workspace;
         DatabaseBox.Text = Settings.DatabasePath ?? DefaultDatabase();
-        foreach (var folder in Settings.RecentFolders)
-            FolderBox.Items.Add(folder);
+        ListRecentFolders();
         if (Settings.RecentFolders.Count > 0)
             FolderBox.Text = Settings.RecentFolders[0];
         // Start with the database of the last time; without one, look for the folder's.
@@ -53,6 +52,16 @@ public partial class ScanPane : UserControl
         LocateBox.IsChecked = Settings.LocateWhileScanning;
         workspace.Places.Changed += ShowPlacesHint;
         ShowPlacesHint();
+    }
+
+    /// <summary>Fills the folder box's list; the folder in the box stays.</summary>
+    private void ListRecentFolders()
+    {
+        var text = FolderBox.Text;
+        FolderBox.Items.Clear();
+        foreach (var folder in Settings.RecentFolders)
+            FolderBox.Items.Add(folder);
+        FolderBox.Text = text;
     }
 
     /// <summary>The database in Documents, where it was by default before it went into the scanned folder; empty when there is none.</summary>
@@ -241,6 +250,8 @@ public partial class ScanPane : UserControl
             : Workspace.HasDatabase && DatabaseLocation.IsSame(path, Workspace.Database)
                 ? $"Open: {_roots.Sum(r => r.Files):N0} files in {_roots.Count:N0} scanned folder{(_roots.Count == 1 ? "" : "s")}."
             : File.Exists(path) ? "Press Enter to open this database."
+            : Settings.DatabasePath is { } last && DatabaseLocation.IsSame(path, last)
+                ? "Not found. If its folder was moved or renamed, choose the folder at its new place: the database follows without a scan."
             : "New: made when you click Scan.";
     }
 
@@ -288,11 +299,7 @@ public partial class ScanPane : UserControl
         Settings.SetDatabaseOf(root, DatabaseLocation.IsSame(Workspace.Database, DatabaseLocation.For(root)) ? null : Workspace.Database);
 
         Settings.AddRecentFolder(folder);
-        var text = FolderBox.Text;
-        FolderBox.Items.Clear();
-        foreach (var recent in Settings.RecentFolders)
-            FolderBox.Items.Add(recent);
-        FolderBox.Text = text;
+        ListRecentFolders();
         KeepSettings();
         Settings.Save();
 
@@ -356,6 +363,58 @@ public partial class ScanPane : UserControl
         _roots = roots;
         RootsGrid.ItemsSource = roots;
         ShowDatabaseState();
+        _ = ShowMissing(roots);
+    }
+
+    /// <summary>Says so when scanned folders aren't there any more. Looks in the background: a network drive that is off takes long.</summary>
+    private async Task ShowMissing(IReadOnlyList<RootInfo> roots)
+    {
+        MissingHint.Text = "";
+        var missing = await Task.Run(() => roots.Where(r => !Directory.Exists(r.Path)).ToList());
+        if (missing.Count > 0 && roots == _roots)
+            MissingHint.Text = (missing.Count == 1 ? $"{missing[0].Path} isn't there." : $"{missing.Count:N0} folders aren't there.") +
+                               " Moved or renamed? Folder moved... updates the database without a scan.";
+    }
+
+    /// <summary>The folder box and its list, after scanned folders got another place. The settings have the new ones already.</summary>
+    public void FollowMoves(IReadOnlyList<FolderMove> moves)
+    {
+        ListRecentFolders();
+        if (moves.FirstOrDefault(m => DatabaseLocation.IsSame(m.From, FolderText)) is { } move)
+            FolderBox.Text = _chosenFolder = move.To;
+    }
+
+    private async void OnRootMoved(object sender, RoutedEventArgs e)
+    {
+        if ((RootsGrid.SelectedItem ?? (_roots.Count == 1 ? _roots[0] : null)) is not RootInfo root)
+        {
+            Workspace.Status("Select the folder that was moved first.");
+            return;
+        }
+        var dialog = new OpenFolderDialog { Title = $"Where is {root.Path} now?" };
+        for (var near = root.Path; near is not null; near = Path.GetDirectoryName(near))
+            if (Directory.Exists(near))
+            {
+                dialog.InitialDirectory = near;
+                break;
+            }
+        if (dialog.ShowDialog(Workspace.Window) == true)
+            await MoveRoot(root, dialog.FolderName);
+    }
+
+    private async Task MoveRoot(RootInfo root, string folder)
+    {
+        var database = Workspace.Database;
+        IReadOnlyList<FolderMove> moves = [];
+        if (!await Workspace.RunBusy("Updating the paths in the database...",
+                async token => moves = await Task.Run(() => DatabaseLocation.MoveFolder(database, root.Id, folder, token))))
+        {
+            Workspace.DatabaseChanged();
+            return;
+        }
+        var files = _roots.Where(r => moves.Any(m => DatabaseLocation.IsSame(m.From, r.Path))).Sum(r => r.Files);
+        Workspace.FoldersMoved(moves);
+        Workspace.Status($"{files:N0} files are now at {string.Join(", ", moves.Select(m => m.To))}. No file was read.");
     }
 
     private void OnRescanRoot(object sender, RoutedEventArgs e)

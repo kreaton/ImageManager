@@ -137,13 +137,11 @@ public partial class MainWindow : Window
                 var moved = DatabaseLocation.FollowMove(path);
                 _loadedDatabase = Path.GetFullPath(path);
                 _settings.DatabasePath = _loadedDatabase;
+                RememberMoves(moved, "Folders moved together with their database");
                 _settings.Save();
-                Status($"Database {path}" + (moved.Count > 0 ? $" · moved since the last time, now at {string.Join(", ", moved)}" : ""));
+                Status($"Database {path}" + (moved.Count > 0 ? $" · moved since the last time, now at {string.Join(", ", moved.Select(m => m.To))}" : ""));
                 if (moved.Count > 0)
-                {
-                    LogPane.Add(moved, "Folders moved together with their database");
                     _listedDatabase = ""; // the lists have the old paths
-                }
             }
             catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or IOException
                                            or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -157,6 +155,24 @@ public partial class MainWindow : Window
             ClearLists();
         _listedDatabase = _loadedDatabase;
         DatabaseChanged();
+    }
+
+    private void FoldersMoved(IReadOnlyList<FolderMove> moves)
+    {
+        RememberMoves(moves, "Folders at another place");
+        _settings.Save();
+        ClearLists();
+        DatabaseChanged();
+    }
+
+    private void RememberMoves(IReadOnlyList<FolderMove> moves, string heading)
+    {
+        if (moves.Count == 0)
+            return;
+        foreach (var move in moves)
+            _settings.FollowMove(move, _loadedDatabase);
+        LogPane.Add(moves.Select(m => $"{m.From} → {m.To}"), heading);
+        ScanPane.FollowMoves(moves);
     }
 
     /// <summary>Empties the lists filled from another database: their rows' ids mean other files in this one.</summary>

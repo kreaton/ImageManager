@@ -27,6 +27,9 @@ public interface IWorkspace
     /// </summary>
     void OpenDatabase(string path, bool create);
 
+    /// <summary>Call after scanned folders in the open database got another place: remembers them there, and empties the lists with the old paths.</summary>
+    void FoldersMoved(IReadOnlyList<FolderMove> moves);
+
     /// <summary>The criteria on the Files pane as they are now.</summary>
     FileFilter Filter { get; }
 

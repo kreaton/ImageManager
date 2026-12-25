@@ -81,6 +81,17 @@ public sealed class Settings
             FolderDatabases[folder] = database;
     }
 
+    /// <summary>A scanned folder is at another place: it stays among the recent folders, and its database is remembered there.</summary>
+    public void FollowMove(FolderMove move, string database)
+    {
+        for (var i = 0; i < RecentFolders.Count; i++)
+            if (DatabaseLocation.IsSame(RecentFolders[i], move.From))
+                RecentFolders[i] = move.To;
+        RecentFolders = RecentFolders.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        SetDatabaseOf(move.From, null);
+        SetDatabaseOf(move.To, DatabaseLocation.IsSame(database, DatabaseLocation.For(move.To)) ? null : database);
+    }
+
     public void AddRecentFolder(string folder)
     {
         RecentFolders.RemoveAll(f => string.Equals(f, folder, StringComparison.OrdinalIgnoreCase));

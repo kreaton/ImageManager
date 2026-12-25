@@ -46,7 +46,7 @@ public sealed class DatabaseLocationTests : IDisposable
 
         Directory.Move(_test.Source, Moved);
         var database = DatabaseLocation.For(Moved);
-        Assert.Equal([Moved], DatabaseLocation.FollowMove(database));
+        Assert.Equal([new FolderMove(_test.Source, Moved)], DatabaseLocation.FollowMove(database));
         Assert.Equal([Path.Combine(Moved, "a.txt"), Path.Combine(Moved, "sub", "b.txt")], Rows(database).Select(r => r.Path).Order());
         Assert.Equal([Moved, Path.Combine(Moved, "sub")], Rows(database).Select(r => r.Directory).Order());
         Assert.Empty(DatabaseLocation.FollowMove(database));
@@ -70,7 +70,7 @@ public sealed class DatabaseLocationTests : IDisposable
         Directory.Move(Moved, Path.Combine(x, "p", "x"));
         database = Path.Combine(x, "p", "x", "ImageOrganizer.db");
         var root = Path.Combine(x, "p", "x", "p");
-        Assert.Equal([root], DatabaseLocation.FollowMove(database));
+        Assert.Equal([root], DatabaseLocation.FollowMove(database).Select(m => m.To));
         Assert.Equal([Path.Combine(root, "a.txt"), Path.Combine(root, "x", "p", "a.txt")], Rows(database).Select(r => r.Path).Order());
         Assert.All(Rows(database), r => Assert.True(File.Exists(r.Path)));
     }
@@ -99,7 +99,69 @@ public sealed class DatabaseLocationTests : IDisposable
 
         Assert.Empty(DatabaseLocation.FollowMove(database));
         Directory.Move(_test.Source, Moved);
-        Assert.Equal([Moved], DatabaseLocation.FollowMove(DatabaseLocation.For(Moved)));
+        Assert.Equal([Moved], DatabaseLocation.FollowMove(DatabaseLocation.For(Moved)).Select(m => m.To));
+    }
+
+    private static long RootId(string database, string path)
+    {
+        using var statistics = new Statistics(database);
+        return statistics.Roots().Single(r => r.Path == path).Id;
+    }
+
+    [Fact]
+    public async Task A_folder_with_its_database_elsewhere_is_moved_without_a_scan()
+    {
+        _test.Write("a.txt", "one");
+        _test.Write(@"sub\b.txt", "two");
+        await _test.Scan();
+        var ids = _test.Rows().Select(r => r.Id).Order().ToList();
+        Directory.Move(_test.Source, Moved);
+        Assert.Empty(DatabaseLocation.FollowMove(_test.Database)); // it can't know: that folder is relative to the database, and gone
+
+        var moves = DatabaseLocation.MoveFolder(_test.Database, RootId(_test.Database, _test.Source), Moved + @"\");
+        Assert.Equal([new FolderMove(_test.Source, Moved)], moves);
+        Assert.Equal(ids, _test.Rows().Select(r => r.Id).Order());
+        Assert.All(_test.Rows(), r => Assert.True(File.Exists(r.Path)));
+        Assert.Equal([Moved, Path.Combine(Moved, "sub")], _test.Rows().Select(r => r.Directory).Order());
+        Assert.Empty(DatabaseLocation.FollowMove(_test.Database));
+        var rescan = await Scan(Moved, _test.Database);
+        Assert.Equal((2L, 0L, 2L, 0L), (rescan.Seen, rescan.Added, rescan.Unchanged, rescan.Removed));
+    }
+
+    [Fact]
+    public async Task Scanned_folders_next_to_the_moved_one_go_along_unless_they_stayed()
+    {
+        foreach (var name in new[] { "2020", "2021", "stays" })
+        {
+            _test.Write($@"top\{name}\a.txt", name);
+            await Scan(Path.Combine(_test.Source, "top", name), _test.Database);
+        }
+        string Old(string name) => Path.Combine(_test.Source, "top", name);
+        string New(string name) => Path.Combine(_test.Source, "renamed", name);
+        Directory.CreateDirectory(Path.Combine(_test.Source, "renamed"));
+        Directory.Move(Old("2020"), New("2020"));
+        Directory.Move(Old("2021"), New("2021"));
+
+        var moves = DatabaseLocation.MoveFolder(_test.Database, RootId(_test.Database, Old("2020")), New("2020"));
+        Assert.Equal([new FolderMove(Old("2020"), New("2020")), new FolderMove(Old("2021"), New("2021"))], moves);
+        Assert.Equal(new[] { New("2020"), New("2021"), Old("stays") }.Order(), _test.Rows().Select(r => r.Directory).Order());
+    }
+
+    [Fact]
+    public async Task A_wrong_or_taken_place_changes_nothing()
+    {
+        _test.Write(@"x\a.txt", "one");
+        _test.Write(@"y\b.txt", "two");
+        string x = Path.Combine(_test.Source, "x"), y = Path.Combine(_test.Source, "y");
+        await Scan(x, _test.Database);
+        var before = _test.Rows().Select(r => r.Path).ToList();
+        var id = RootId(_test.Database, x);
+        Assert.Throws<InvalidOperationException>(() => DatabaseLocation.MoveFolder(_test.Database, id, y)); // other files
+        Assert.Throws<InvalidOperationException>(() => DatabaseLocation.MoveFolder(_test.Database, id, x)); // where it is
+        Assert.Throws<DirectoryNotFoundException>(() => DatabaseLocation.MoveFolder(_test.Database, id, Moved));
+        await Scan(y, _test.Database);
+        Assert.Throws<InvalidOperationException>(() => DatabaseLocation.MoveFolder(_test.Database, id, y)); // in the database itself
+        Assert.Equal([.. before, Path.Combine(y, "b.txt")], _test.Rows().Select(r => r.Path));
     }
 
     [Fact]

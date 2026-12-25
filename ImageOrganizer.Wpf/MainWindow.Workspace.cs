@@ -21,6 +21,7 @@ public partial class MainWindow : IWorkspace
     Task<bool> IWorkspace.RunBusy(string starting, Func<CancellationToken, Task> work) => RunBusy(starting, work);
     IProgress<OperationProgress> IWorkspace.FileProgress(string verb) => FileProgress(verb);
     void IWorkspace.OpenDatabase(string path, bool create) => OpenDatabase(path, create);
+    void IWorkspace.FoldersMoved(IReadOnlyList<FolderMove> moves) => FoldersMoved(moves);
     void IWorkspace.ShowProgress(double? percent, string text, string? current) => ShowProgress(percent, text, current);
     void IWorkspace.Log(IEnumerable<string> lines, string? heading) => LogPane.Add(lines, heading);
     void IWorkspace.SaveText(string path, string text) => SaveText(path, text);

@@ -70,10 +70,13 @@
         <DockPanel DockPanel.Dock="Top" Margin="0,18,0,6">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button Content="Rescan" Margin="8,0,0,0" Click="OnRescanRoot" ToolTip="Scan the selected folder again" />
+                <Button Content="Folder moved..." Margin="8,0,0,0" Click="OnRootMoved"
+                        ToolTip="The selected folder was moved or renamed: choose where it is now. Only the paths in the database change, no file is read" />
                 <Button Content="Remove from database" Margin="8,0,0,0" Click="OnRemoveRoot" ToolTip="Forget the selected folder. Its files stay where they are" />
             </StackPanel>
             <TextBlock Text="Folders in the database" FontWeight="SemiBold" VerticalAlignment="Center" />
         </DockPanel>
+        <TextBlock x:Name="MissingHint" DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap" />
         <DataGrid x:Name="RootsGrid" SelectionMode="Single" MouseDoubleClick="OnRootDoubleClick">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Folder" Binding="{Binding Path}" Width="*" />

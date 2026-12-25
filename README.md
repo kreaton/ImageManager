@@ -218,7 +218,7 @@ Choose a **Folder** (**Browse...**, type it, or drop it anywhere on the page) an
 | Read cloud files | Also opens OneDrive, iCloud and Dropbox placeholders. **This makes the provider download them.** Off at first: placeholders still get their name, size and dates, but aren't previewed |
 | Full rescan | Reads every file again, not only the changed ones |
 
-**Folders in the database** lists what has been scanned. **Rescan** brings the selected folder up to date, and **Remove from database** forgets it; its files stay where they are.
+**Folders in the database** lists what has been scanned. **Rescan** brings the selected folder up to date. **Folder moved...** is for a folder you moved or renamed while its database is somewhere else: choose where it is now, and the paths in the database are updated without a scan (seconds, even for 200,000 files). Other scanned folders that went along are updated too, and nothing changes if the files aren't there. **Remove from database** forgets it; its files stay where they are.
 
 ## Reference
 
