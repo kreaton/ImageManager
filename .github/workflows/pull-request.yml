@@ -31,7 +31,7 @@ jobs:
       - name: Velopack and vpk have the same version
         shell: pwsh
         run: |
-          $package = ([xml](Get-Content ImageManager.Wpf/ImageManager.Wpf.csproj -Raw)).SelectSingleNode("//PackageReference[@Include='Velopack']").Version
+          $package = ([xml](Get-Content ImageOrganizer.Wpf/ImageOrganizer.Wpf.csproj -Raw)).SelectSingleNode("//PackageReference[@Include='Velopack']").Version
           $tool = [regex]::Match((Get-Content .github/workflows/release.yml -Raw), 'install -g vpk --version (\S+)').Groups[1].Value
           if ($package -ne $tool) {
             Write-Host "::error file=.github/workflows/release.yml::The Velopack package is $package, but the release installs vpk $tool. Give both the same version."
@@ -39,9 +39,9 @@ jobs:
           }
           Write-Host "Both are $package"
 
-      # The tests only cover ImageManager.Core, so this is what checks the app itself.
+      # The tests only cover ImageOrganizer.Core, so this is what checks the app itself.
       - name: Build
-        run: dotnet build ImageManager.slnx -c Release
+        run: dotnet build ImageOrganizer.slnx -c Release
 
       - name: Test
-        run: dotnet test ImageManager.Tests -c Release --no-build
+        run: dotnet test ImageOrganizer.Tests -c Release --no-build

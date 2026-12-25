@@ -25,14 +25,14 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Test
-        run: dotnet test ImageManager.Tests
+        run: dotnet test ImageOrganizer.Tests
 
-      # Keep this version in step with the Velopack package in ImageManager.Wpf.csproj.
+      # Keep this version in step with the Velopack package in ImageOrganizer.Wpf.csproj.
       - name: Install vpk
         run: dotnet tool install -g vpk --version 1.3.39-g8d2844f
 
       - name: Build, pack and publish
         shell: pwsh
-        run: ./ImageManager.Wpf/BuildRelease.ps1
+        run: ./ImageOrganizer.Wpf/BuildRelease.ps1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

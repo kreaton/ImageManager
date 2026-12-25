@@ -1,0 +1,28 @@
+<UserControl x:Class="ImageOrganizer.Wpf.Ui.MultiChoiceBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root" IsTabStop="False">
+    <Grid>
+        <TextBox x:Name="Box" Margin="0" Padding="10,5,32,6" TextChanged="OnTextChanged" PreviewKeyDown="OnBoxKeyDown"
+                 AutomationProperties.Name="{Binding (AutomationProperties.Name), ElementName=Root}" />
+        <!-- Not clickable while the list is open: the click that closes the list would open it again. -->
+        <Button x:Name="OpenButton" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" Padding="6,4" BorderThickness="0"
+                Background="Transparent" Focusable="False" Click="OnOpen" AutomationProperties.Name="Choose from a list">
+            <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Margin="0" />
+        </Button>
+        <Popup x:Name="List" PlacementTarget="{Binding ElementName=Box}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+               Opened="OnListOpened" Closed="OnListClosed" PreviewKeyDown="OnListKeyDown">
+            <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1" CornerRadius="6" Padding="8,6" MinWidth="{Binding ActualWidth, ElementName=Box}"
+                    TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                <DockPanel KeyboardNavigation.DirectionalNavigation="Contained" KeyboardNavigation.TabNavigation="Cycle">
+                    <CheckBox x:Name="ExceptBox" DockPanel.Dock="Top" Content="All except those ticked" Click="OnExcept" />
+                    <Separator DockPanel.Dock="Top" Margin="0,4" />
+                    <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <StackPanel x:Name="Boxes" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

@@ -1,0 +1,47 @@
+<Window x:Class="ImageOrganizer.Wpf.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        FontSize="13"
+        Title="About Image Organizer"
+        Icon="Assets/ImageOrganizer.ico"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <StackPanel Margin="28,24,28,20" MinWidth="320">
+        <StackPanel Orientation="Horizontal">
+            <Image x:Name="AppIcon" Width="64" Height="64" VerticalAlignment="Top"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
+            <StackPanel Margin="18,2,0,0" VerticalAlignment="Center">
+                <TextBlock Text="Image Organizer" FontSize="22" FontWeight="SemiBold" />
+                <TextBlock x:Name="VersionText" Margin="0,2,0,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Margin="0,18,0,0" TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left"
+                   Text="Indexes folder trees into a SQLite database of files, their metadata and where photos were taken, and finds, fixes, sorts and tidies files from it." />
+
+        <TextBlock Margin="0,14,0,0" FontWeight="SemiBold">
+            <Hyperlink NavigateUri="https://github.com/kreaton" RequestNavigate="OnRepoLink" ToolTip="github.com/kreaton">© 2026 Per Hejndorf</Hyperlink><Run Text=" ·" />
+            <Hyperlink NavigateUri="https://github.com/kreaton/ImageOrganizer/blob/main/LICENSE" RequestNavigate="OnRepoLink">MIT License</Hyperlink>
+        </TextBlock>
+        <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Text="Built with MetadataExtractor, TagLib#, PdfPig, NGeoNamesCore, Microsoft.Data.Sqlite and Velopack. Place data © GeoNames (CC BY 4.0)." TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left" />
+        <TextBlock Margin="0,2,0,0">
+            <Hyperlink x:Name="RepoLink" RequestNavigate="OnRepoLink">
+                <Run x:Name="RepoLinkText" />
+            </Hyperlink>
+        </TextBlock>
+        <!-- Buy Me a Coffee's own button, at the height their embed code uses for the small one. -->
+        <TextBlock Margin="0,14,0,0" HorizontalAlignment="Left">
+            <Hyperlink NavigateUri="https://www.buymeacoffee.com/phejndorf" RequestNavigate="OnRepoLink" TextDecorations="{x:Null}"
+                       ToolTip="buymeacoffee.com/phejndorf" AutomationProperties.Name="Buy me a coffee">
+                <Image Source="/Assets/bmc-button.png" Width="128" Height="36" RenderOptions.BitmapScalingMode="HighQuality" />
+            </Hyperlink>
+        </TextBlock>
+
+        <StackPanel Orientation="Horizontal" Margin="0,20,0,0" HorizontalAlignment="Right">
+            <Button x:Name="UpdateButton" Content="Check for updates" Margin="0,0,8,0" Click="OnCheckForUpdates" />
+            <Button Content="OK" IsDefault="True" IsCancel="True" MinWidth="96" Style="{DynamicResource AccentButtonStyle}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

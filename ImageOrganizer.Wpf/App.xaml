@@ -1,0 +1,61 @@
+<Application x:Class="ImageOrganizer.Wpf.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:ImageOrganizer.Wpf"
+             ThemeMode="System"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <!-- The accent (default buttons, checkboxes, selections): the blue of the title bar instead of the Windows accent. -->
+        <Color x:Key="{x:Static SystemColors.AccentColorKey}">#2563EB</Color>
+        <Color x:Key="{x:Static SystemColors.AccentColorLight1Key}">#3B82F6</Color>
+        <Color x:Key="{x:Static SystemColors.AccentColorLight2Key}">#60A5FA</Color>
+        <Color x:Key="{x:Static SystemColors.AccentColorLight3Key}">#93C5FD</Color>
+        <Color x:Key="{x:Static SystemColors.AccentColorDark1Key}">#2563EB</Color>
+        <Color x:Key="{x:Static SystemColors.AccentColorDark2Key}">#1D4ED8</Color>
+        <Color x:Key="{x:Static SystemColors.AccentColorDark3Key}">#1E40AF</Color>
+        <SolidColorBrush x:Key="AccentButtonBackground" Color="#2563EB" />
+        <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#E62563EB" />
+        <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#CC2563EB" />
+        <SolidColorBrush x:Key="AccentButtonForeground" Color="White" />
+        <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="White" />
+        <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#CCFFFFFF" />
+        <Color x:Key="SystemAccentColor">#2563EB</Color>
+        <Color x:Key="SystemAccentColorLight1">#3B82F6</Color>
+        <Color x:Key="SystemAccentColorLight2">#60A5FA</Color>
+        <Color x:Key="SystemAccentColorLight3">#93C5FD</Color>
+        <Color x:Key="SystemAccentColorDark1">#2563EB</Color>
+        <Color x:Key="SystemAccentColorDark2">#1D4ED8</Color>
+        <Color x:Key="SystemAccentColorDark3">#1E40AF</Color>
+        <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#E62563EB" />
+        <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#CC2563EB" />
+        <SolidColorBrush x:Key="AccentFillColorSelectedTextBackgroundBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#1D4ED8" />
+        <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="#1E40AF" />
+        <SolidColorBrush x:Key="AccentTextFillColorTertiaryBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="SystemFillColorAttentionBrush" Color="#2563EB" />
+        <local:BytesConverter x:Key="Bytes" />
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <Style x:Key="RightCell" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Margin" Value="4,0" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+            <Setter Property="AutoGenerateColumns" Value="False" />
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+            <Setter Property="GridLinesVisibility" Value="None" />
+            <Setter Property="SelectionMode" Value="Extended" />
+            <Setter Property="EnableRowVirtualization" Value="True" />
+            <Setter Property="EnableColumnVirtualization" Value="True" />
+            <Setter Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+            <Setter Property="CanUserAddRows" Value="False" />
+        </Style>
+    </Application.Resources>
+</Application>

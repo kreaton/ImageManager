@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ImageOrganizer.Core/ImageOrganizer.Core.csproj" />
+  <Project Path="ImageOrganizer.Tests/ImageOrganizer.Tests.csproj" />
+  <Project Path="ImageOrganizer.Wpf/ImageOrganizer.Wpf.csproj" />
+</Solution>

@@ -1,5 +1,0 @@
-<Solution>
-  <Project Path="ImageManager.Core/ImageManager.Core.csproj" />
-  <Project Path="ImageManager.Tests/ImageManager.Tests.csproj" />
-  <Project Path="ImageManager.Wpf/ImageManager.Wpf.csproj" />
-</Solution>

@@ -1,28 +1,28 @@
-# Image Manager
+# Image Organizer
 
-[![Release](https://img.shields.io/github/v/release/kreaton/ImageManager)](https://github.com/kreaton/ImageManager/releases)
+[![Release](https://img.shields.io/github/v/release/kreaton/ImageOrganizer)](https://github.com/kreaton/ImageOrganizer/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![.NET 10](https://img.shields.io/badge/.NET-10-lightgrey)
 ![WPF](https://img.shields.io/badge/UI-WPF-lightgrey)
 
-⭐ If Image Manager earns a place on your machine, [star it on GitHub](https://github.com/kreaton/ImageManager) — it's free, made by one developer, and stars are how other people find it. I'd also be grateful if you <a href="https://www.buymeacoffee.com/phejndorf"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black" alt="buy me a coffee ☕" align="top"></a> to show your appreciation.
+⭐ If Image Organizer earns a place on your machine, [star it on GitHub](https://github.com/kreaton/ImageOrganizer) — it's free, made by one developer, and stars are how other people find it. I'd also be grateful if you <a href="https://www.buymeacoffee.com/phejndorf"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black" alt="buy me a coffee ☕" align="top"></a> to show your appreciation.
 
-⬇️ **[Download the installer](https://github.com/kreaton/ImageManager/releases/latest/download/ImageManager-win-Setup.exe)** · [How to install](#install)
+⬇️ **[Download the installer](https://github.com/kreaton/ImageOrganizer/releases/latest/download/ImageOrganizer-win-Setup.exe)** · [How to install](#install)
 
-<img src="ImageManager.Wpf/Assets/ImageManager-256.png" alt="Image Manager icon" width="96" align="right" />
+<img src="ImageOrganizer.Wpf/Assets/ImageOrganizer-256.png" alt="Image Organizer icon" width="96" align="right" />
 
 **Index a folder tree into a SQLite database of files, metadata and places, then find photos on a map, sort them into folders by date, camera or place, find duplicates, and fix dates and extensions.**
 
-Image Manager replaces File Database and ImageArchiver, which are retired, and takes the place lookup and map from GeoLookup. It scans a folder and records every file with the metadata it can read from photos, video, music, PDFs, Office documents and programs. It also records the best date for each photo or video, and where it was taken, as a GeoNames place found from its GPS position. Everything else works from that database, so it is fast even on a slow or large drive.
+Image Organizer replaces File Database and ImageArchiver, which are retired, and takes the place lookup and map from GeoLookup. It scans a folder and records every file with the metadata it can read from photos, video, music, PDFs, Office documents and programs. It also records the best date for each photo or video, and where it was taken, as a GeoNames place found from its GPS position. Everything else works from that database, so it is fast even on a slow or large drive.
 
-![Image Manager: a list of photos beside a map of where they were taken and a preview](images/screenshot.png)
+![Image Organizer: a list of photos beside a map of where they were taken and a preview](images/screenshot.png)
 
 <sub>The screenshot uses made-up data.</sub>
 
 ## Install
 
-**[Download the installer](https://github.com/kreaton/ImageManager/releases/latest/download/ImageManager-win-Setup.exe)** and run it. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
+**[Download the installer](https://github.com/kreaton/ImageOrganizer/releases/latest/download/ImageOrganizer-win-Setup.exe)** and run it. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
 
 The installer isn't code-signed and not many people have downloaded it yet, so expect warnings along the way.
 
@@ -30,16 +30,16 @@ The [illustrated install guide](https://kreaton.github.io/WindowsApps/#install) 
 
 **You only need to install it once: the app updates itself.** It checks for a newer version each time it starts, downloads it in the background and installs it when you close the app.
 
-To upgrade by hand, run a newer `ImageManager-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
+To upgrade by hand, run a newer `ImageOrganizer-win-Setup.exe` and answer **Yes** when it asks to replace the existing installation (**No** just starts the version you have). Your settings, place index and databases are kept.
 
-**Coming from Meta File Indexer?** That is what Image Manager was called up to version 1.0.1. It doesn't update itself into Image Manager, because the installer's name changed: install Image Manager once, then uninstall Meta File Indexer in **Settings → Apps**. The first time Image Manager starts it takes over Meta File Indexer's settings, its database (`Documents\MetaFileIndexer.db` stays where it is and is opened as before), and its downloaded GeoNames files, place index and map cache. Old links to `github.com/kreaton/MetaFileIndexer` lead here.
+**Coming from Image Manager or Meta File Indexer?** Those are what Image Organizer was called in versions 2.0 and up to 1.0.1. They don't turn into Image Organizer by updating, because the installer's name changed: close the old app, install Image Organizer once, then uninstall the old one in **Settings → Apps**. The first time Image Organizer starts it takes over the old app's settings, its downloaded GeoNames files, place index and map cache. Databases by the old names, `ImageManager.db` and `MetaFileIndexer.db`, stay where they are and are opened as before. Old links to `github.com/kreaton/ImageManager` and `github.com/kreaton/MetaFileIndexer` lead here.
 
 ## Quickstart
 
 Sort a photo library into year and month folders in five minutes:
 
-1. Run the installer, and start **Image Manager**. It opens on **Scan**.
-2. On **Scan**, **Browse...** to your photo folder, or drop the folder on the page, and click **Scan**. The database goes in the folder as `ImageManager.db`. Wait for the count at the bottom to finish.
+1. Run the installer, and start **Image Organizer**. It opens on **Scan**.
+2. On **Scan**, **Browse...** to your photo folder, or drop the folder on the page, and click **Scan**. The database goes in the folder as `ImageOrganizer.db`. Wait for the count at the bottom to finish.
 3. On **Files**, click **Search** to list everything found. Click a dot on the map or a row to preview a photo.
 4. On **Export**, **Browse...** to an empty output folder, keep the folder pattern `{yyyy}\{mm}` and **Images**, and click **Preview** to see where every photo will go.
 5. Click **Export**. Your photos are copied (never moved, unless you tick **Move instead of copy**) into `2021\03`, `2021\04` and so on. Run it again later and only new photos are copied.
@@ -76,9 +76,9 @@ Fill in any of the boxes at the top and choose **Search**, or press Enter in a b
 |---|---|
 | Name | Part of the name, or a pattern such as `IMG_*.jpg` |
 | Folder, Folder in | Part of the folder's path; one of the scanned folders |
-| Extensions | One or more, such as `jpg heic mov` |
+| Extensions, Kinds | Files with any of the values: tick them in the list, or type them, such as `jpg jpeg heic`. **All except those ticked**, or `not jpg jpeg heic`, finds everything else |
 | Date from, to | The [best date](#dates): when a photo or video was taken |
-| Kind, Size, Camera, Country, Region, Place, GPS | What they say |
+| Size, Camera, Country, Region, Place, GPS | What they say |
 | Only invalid files | Photos and videos that are empty, unreadable or cut off |
 | Only poor quality | Photos the [quality check](#scan) flagged: blurry, dark, damaged and so on |
 | SQL | Anything else, as the part after WHERE in `SELECT … FROM file_view WHERE …`. **Build...** makes it for you from ticked columns, and counts the matches |
@@ -204,7 +204,7 @@ Turns GPS positions into names, such as *Aarhus, Midtjylland, Denmark*, from [Ge
 
 Choose a **Folder** (**Browse...**, type it, or drop it anywhere on the page) and **Scan**. The app opens here the first time. Scanning again reads only the files whose size or modified date changed, and drops those that are gone. If a folder can't be read this time, what the database has of it is kept.
 
-**Database** is where the result goes: `ImageManager.db` in the folder itself. Choosing the folder again opens it, and moving, renaming or copying the folder takes the database along: the paths in it are updated when you open it at the new place. For a folder that can't be written to, or to keep several folders in one database, type or **Choose...** another place; it is remembered for the folder. **In the folder** goes back to the default. A new database is made only when you click **Scan**.
+**Database** is where the result goes: `ImageOrganizer.db` in the folder itself. Choosing the folder again opens it, and moving, renaming or copying the folder takes the database along: the paths in it are updated when you open it at the new place. For a folder that can't be written to, or to keep several folders in one database, type or **Choose...** another place; it is remembered for the folder. **In the folder** goes back to the default. A new database is made only when you click **Scan**.
 
 | Option | What it does |
 |---|---|
@@ -244,12 +244,12 @@ Each photo or video gets one best date: the earliest plausible date from its EXI
 
 | What | Where |
 |---|---|
-| Your databases | `ImageManager.db` in the scanned folder, or wherever you choose; one database can hold several folders |
-| Settings | `%APPDATA%\ImageManager\settings.json`. Windows open at the same time share it and the last one closed wins, so the app warns when another is open |
-| GeoNames downloads, the place index, the map's browser cache | `%LOCALAPPDATA%\ImageManager.Data` |
-| The app itself | `%LOCALAPPDATA%\ImageManager` (the installer's default) |
+| Your databases | `ImageOrganizer.db` in the scanned folder, or wherever you choose; one database can hold several folders |
+| Settings | `%APPDATA%\ImageOrganizer\settings.json`. Windows open at the same time share it and the last one closed wins, so the app warns when another is open |
+| GeoNames downloads, the place index, the map's browser cache | `%LOCALAPPDATA%\ImageOrganizer.Data` |
+| The app itself | `%LOCALAPPDATA%\ImageOrganizer` (the installer's default) |
 
-Uninstalling removes only the app, so the downloads and the index are still there if you install it again. Meta File Indexer, the name before 2.0, kept the data in `%LOCALAPPDATA%\MetaFileIndexer.Data` (and before 0.1.6 in its app folder), and its settings in `%APPDATA%\MetaFileIndexer`; the first start of Image Manager moves the data over and reads those settings.
+Uninstalling removes only the app, so the downloads and the index are still there if you install it again. Under its earlier names the app kept the data in `%LOCALAPPDATA%\ImageManager.Data` (2.0) and `%LOCALAPPDATA%\MetaFileIndexer.Data` (before 0.1.6 in its app folder), and its settings in `%APPDATA%\ImageManager` and `%APPDATA%\MetaFileIndexer`; the first start of Image Organizer moves the data over and reads the newest of those settings.
 
 ## The database
 
@@ -273,13 +273,13 @@ FROM file_view WHERE place IS NOT NULL GROUP BY country, place, year ORDER BY ph
 ## Building
 
 ```powershell
-dotnet build ImageManager.slnx
-dotnet test ImageManager.Tests
+dotnet build ImageOrganizer.slnx
+dotnet test ImageOrganizer.Tests
 ```
 
-Pull requests are built and tested by `.github/workflows/pull-request.yml`. Every push to `main` builds a new release: `.github/workflows/release.yml` runs the tests, then `ImageManager.Wpf/BuildRelease.ps1`, which publishes the app, packs it with [Velopack](https://velopack.io) and uploads it as a GitHub release. Major.Minor is set in `Directory.Build.props` and the patch counts up from the last release; a `PreReleaseLabel` there (such as `beta`) makes the releases GitHub pre-releases. `.\ImageManager.Wpf\BuildRelease.ps1 -LocalOnly` builds an installer without uploading. The icon is drawn in code: `dotnet run tools/make-icon.cs -- ImageManager.Wpf/Assets`.
+Pull requests are built and tested by `.github/workflows/pull-request.yml`. Every push to `main` builds a new release: `.github/workflows/release.yml` runs the tests, then `ImageOrganizer.Wpf/BuildRelease.ps1`, which publishes the app, packs it with [Velopack](https://velopack.io) and uploads it as a GitHub release. Major.Minor is set in `Directory.Build.props` and the patch counts up from the last release; a `PreReleaseLabel` there (such as `beta`) makes the releases GitHub pre-releases. `.\ImageOrganizer.Wpf\BuildRelease.ps1 -LocalOnly` builds an installer without uploading. The icon is drawn in code: `dotnet run tools/make-icon.cs -- ImageOrganizer.Wpf/Assets`.
 
-Projects: `ImageManager.Core` (scanning, database, geo index, operations; no UI), `ImageManager.Wpf` (the app; panes are being moved out of the main window into `Panes`), `ImageManager.Tests` (xUnit, on generated files and synthetic GeoNames data). `Scanner.RunAsync` is a plain API, so a future watcher or service can keep a database up to date by calling it.
+Projects: `ImageOrganizer.Core` (scanning, database, geo index, operations; no UI), `ImageOrganizer.Wpf` (the app; panes are being moved out of the main window into `Panes`), `ImageOrganizer.Tests` (xUnit, on generated files and synthetic GeoNames data). `Scanner.RunAsync` is a plain API, so a future watcher or service can keep a database up to date by calling it.
 
 ## License & Authorship
 
@@ -290,7 +290,7 @@ This project is distributed under the terms of the [MIT License](LICENSE).
 <!-- notices:start -->
 ### Independent development
 
-Image Manager is an independent, personal project developed by Per Hejndorf. It is not affiliated with, endorsed by or sponsored by Microsoft, GeoNames or any other rights holder. Product names and logos are trademarks of their respective owners and are used only to identify the services and tools the project works with.
+Image Organizer is an independent, personal project developed by Per Hejndorf. It is not affiliated with, endorsed by or sponsored by Microsoft, GeoNames or any other rights holder. Product names and logos are trademarks of their respective owners and are used only to identify the services and tools the project works with.
 
 ### Third-party notices and asset provenance
 

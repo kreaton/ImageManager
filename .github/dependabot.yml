@@ -4,9 +4,9 @@ version: 2
 updates:
   - package-ecosystem: "nuget"
     directories:
-      - "/ImageManager.Core"
-      - "/ImageManager.Tests"
-      - "/ImageManager.Wpf"
+      - "/ImageOrganizer.Core"
+      - "/ImageOrganizer.Tests"
+      - "/ImageOrganizer.Wpf"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
