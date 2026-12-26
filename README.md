@@ -273,6 +273,15 @@ FROM file_view WHERE place IS NOT NULL GROUP BY country, place, year ORDER BY ph
 
 ## Building
 
+The date picker comes from [Kreaton.DatePickers](https://github.com/kreaton/DatePickers) on GitHub Packages, which wants a GitHub sign-in also for public packages. Do this once per PC, in PowerShell and with your own user name:
+
+```powershell
+gh auth refresh -h github.com -s read:packages
+dotnet nuget add source https://nuget.pkg.github.com/kreaton/index.json --name kreaton --username USER --password (gh auth token)
+```
+
+Then:
+
 ```powershell
 dotnet build ImageOrganizer.slnx
 dotnet test ImageOrganizer.Tests
