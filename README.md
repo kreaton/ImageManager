@@ -56,7 +56,7 @@ The panes are the words along the coloured bar at the top. After them comes the 
 |---|---|---|
 | [Files](#files) | Find photos and other files, see them on a map, copy, move, rename or delete them | Only with the buttons below the list |
 | [Duplicates](#duplicates) | Find copies and photos that look alike, and remove the extra ones | Only when you delete or move |
-| [Fix](#fix) | Correct file dates and wrong extensions, find broken photos and videos | Only with the button next to **Preview** |
+| [Fix](#fix) | Correct file dates and wrong extensions, find broken photos and videos | Only with the button after **Select all** |
 | [Export](#export) | Copy or move a whole library into folders by date, camera or place | Writes to the output folder; the originals stay, unless you choose to move them |
 | [Statistics](#statistics) | See what is on a drive | No |
 | [SQL](#sql) | Ask your own questions | No |
@@ -80,13 +80,12 @@ Fill in any of the boxes at the top and choose **Search**, or press Enter in a b
 | Date | The [best date](#dates): when a photo or video was taken. Click a year, then a month or day to narrow it, or type a period: `2001`, `2001-03`, `2001-2005`, or `2001-` for that year and later |
 | Camera | One of the cameras in the database, **Any**, or *(none)* for files without a camera |
 | Size, Country, Region, Place, GPS | What they say |
-| Only invalid files | Photos and videos that are empty, unreadable or cut off |
-| Only poor quality | Photos the [quality check](#scan) flagged: blurry, dark, damaged and so on |
+| Quality | Photos by their [quality check](#scan). Pick a preset such as **Good**, **Very blurry** or **Damaged**, tick the problems to find (any of them fits), and set limits for sharpness, brightness and contrast with the sliders or by typing. It counts the files that fit as you go |
 | SQL | Anything else, as the part after WHERE in `SELECT … FROM file_view WHERE …`. **Build...** makes it for you from ticked columns, and counts the matches |
 
 These criteria can also limit what **Duplicates**, **Fix** and **Export** work on.
 
-**The list.** Double-click or Enter opens a file, Del deletes, Ctrl+C copies the paths, and you can drag files out to another program. **File date** says *differs* when the best date isn't the file's own modified date, so dates found in the metadata stand out.
+**The list.** **Select all**, next to **Search**, selects every file listed, so you can Ctrl-click the few to leave out. Double-click or Enter opens a file, Del deletes, Ctrl+C copies the paths, and you can drag files out to another program. **File date** says *differs* when the best date isn't the file's own modified date, so dates found in the metadata stand out.
 
 **The buttons below** work on the selected files, or on every file listed when none is selected. **Copy to...**, **Move to...** and **Rename...** open a window where you can sort the files into folders and give them new names with [patterns](#patterns), such as `{date:yyyy-MM-dd HH.mm.ss} {place}`. It shows what happens to each file before anything is done. **Export CSV...** saves the list for Excel.
 
@@ -119,7 +118,7 @@ Show the groups as **Thumbnails** or as a **List**. In thumbnails, Ctrl- or Shif
 
 ![The Fix pane, listing files whose dates differ from when they were taken](images/fix.png)
 
-Choose what to fix and **Preview**, which lists the files and what would change. The button next to it then does it, to the selected files or to all of them when none is selected.
+Choose what to fix and **Preview**, which lists the files and what would change. **Select all** selects the whole list, so you can Ctrl-click the few to leave out. The button after it then does it, to the selected files or to all of them when none is selected.
 
 | Choice | What it does |
 |---|---|

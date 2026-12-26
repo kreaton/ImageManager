@@ -70,8 +70,58 @@ public sealed class ImageQualityTests : IDisposable
         Assert.True(blurry.Sharpness < QualityReport.BlurryBelow);
 
         Assert.Null(_test.Row("notes.txt").Quality);
-        Assert.Equal(["blurry.jpg"], _test.Rows(new FileFilter { QualityProblemsOnly = true }).Select(r => r.Name));
+        Assert.Equal(["blurry.jpg"], _test.Rows(new FileFilter { Quality = new() { Labels = QualityLabels.AnyProblem } }).Select(r => r.Name));
         Assert.Equal(1, _test.Count("SELECT COUNT(*) FROM file_view WHERE quality LIKE '%blurry%'"));
+    }
+
+    [Fact]
+    public async Task Photos_are_found_by_label_and_by_limits()
+    {
+        _test.Write("sharp.jpg", Jpeg());
+        _test.Write("blurry.jpg", Jpeg(cell: 60, blur: 8));
+        _test.Write("broken.jpg", new TestJpeg().ToBytes());
+        _test.Write("notes.txt", "not a photo");
+        await Scan();
+        string[] Found(QualityFilter quality)
+        {
+            var filter = new FileFilter { Quality = quality };
+            var names = _test.Rows(filter).Select(r => r.Name).Order().ToArray();
+            Assert.Equal(names.Length, FileQuery.Count(_test.Database, filter));
+            return names;
+        }
+
+        Assert.Equal(["sharp.jpg"], Found(new() { Labels = QualityLabels.Good }));
+        Assert.Equal(["blurry.jpg", "broken.jpg"], Found(new() { Labels = QualityLabels.AnyProblem }));
+        Assert.Equal(["broken.jpg"], Found(new() { Labels = QualityLabels.NotRead }));
+        Assert.Equal(["blurry.jpg", "sharp.jpg"], Found(new() { Labels = QualityLabels.Good | QualityLabels.Blurry }));
+        Assert.Equal(["sharp.jpg"], Found(new() { MinSharpness = QualityReport.SoftBelow }));
+        Assert.Equal(["blurry.jpg"], Found(new() { MaxSharpness = QualityReport.BlurryBelow }));
+        Assert.Empty(Found(new() { Labels = QualityLabels.Good, MaxSharpness = QualityReport.BlurryBelow }));
+        Assert.Equal(["blurry.jpg", "sharp.jpg"], Found(new() { MinBrightness = 0, MaxBrightness = 255, MinContrast = 0 }));
+        Assert.Equal(4, Found(new()).Length);
+    }
+
+    [Fact]
+    public void Every_label_the_check_gives_can_be_filtered_by()
+    {
+        QualityReport[] reports =
+        [
+            new(100, 30, 20, 0, 0, ["warning"]), // damaged, dark, low contrast, blurry
+            new(300, 220, 50, 0, 0, []),         // bright, soft
+            new(300, 220, 2, 0, 0, []),          // blank
+        ];
+        var given = reports.SelectMany(r => r.Labels).Distinct().Order();
+        Assert.Equal(QualityFilter.Names.Select(n => n.Text).Except(["good", "not read"]).Order(), given);
+    }
+
+    [Fact]
+    public void A_quality_filter_says_what_it_finds()
+    {
+        Assert.Equal("Any", new QualityFilter().ToString());
+        Assert.Equal("any problem", new QualityFilter { Labels = QualityLabels.AnyProblem }.ToString());
+        Assert.Equal("blurry, dark · sharpness ≤ 150 · contrast 10–40",
+            new QualityFilter { Labels = QualityLabels.Dark | QualityLabels.Blurry, MaxSharpness = 150, MinContrast = 10, MaxContrast = 40 }.ToString());
+        Assert.Equal(new FileFilter { Quality = new() { MinSharpness = 5 } }, new FileFilter { Quality = new() { MinSharpness = 5 } });
     }
 
     [Fact]

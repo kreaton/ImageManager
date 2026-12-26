@@ -160,8 +160,7 @@ public partial class FilesPane : UserControl
             Place = Text(FilterPlace.Text),
             Camera = FilterCamera.SelectedIndex > 0 ? (string)FilterCamera.SelectedItem : null,
             HasGps = FilterGps.SelectedIndex switch { 1 => true, 2 => false, _ => null },
-            ProblemsOnly = FilterProblems.IsChecked == true,
-            QualityProblemsOnly = FilterQuality.IsChecked == true,
+            Quality = FilterQuality.Filter,
             Where = Text(FilterWhere.Text),
         };
     }
@@ -176,6 +175,36 @@ public partial class FilesPane : UserControl
     }
 
     private void OnSearch(object sender, RoutedEventArgs e) => _ = Search();
+
+    private void OnQualitySearchWanted(object? sender, EventArgs e) => _ = Search();
+
+    private int _qualityCount;
+
+    /// <summary>
+    /// Says in the Quality list how many files fit all the criteria. Waits a moment first, so dragging a slider counts
+    /// once and not for every step.
+    /// </summary>
+    private async void OnQualityCountWanted(object? sender, EventArgs e)
+    {
+        var request = ++_qualityCount;
+        await Task.Delay(200);
+        if (request != _qualityCount || !FilterQuality.IsOpen || _workspace is not { HasDatabase: true } workspace)
+            return;
+        var filter = CurrentFilter();
+        var database = workspace.Database;
+        string text;
+        try
+        {
+            var count = await Task.Run(() => FileQuery.Count(database, filter));
+            text = $"{count:N0} files fit all the criteria";
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        {
+            text = "Can't count: " + ex.Message; // such as a mistake in the SQL box
+        }
+        if (request == _qualityCount)
+            FilterQuality.ShowCount(text);
+    }
 
     /// <summary>Opens the condition builder on the SQL box's condition, and searches with what it builds.</summary>
     private void OnBuildCondition(object sender, RoutedEventArgs e)
@@ -200,7 +229,7 @@ public partial class FilesPane : UserControl
         FilterCamera.SelectedIndex = 0;
         FilterRoot.SelectedIndex = 0;
         FilterDates.SetDates();
-        FilterProblems.IsChecked = FilterQuality.IsChecked = false;
+        FilterQuality.Filter = null;
     }
 
     private async Task Search()
@@ -352,6 +381,12 @@ public partial class FilesPane : UserControl
         data.SetFileDropList(files);
         data.SetText(string.Join(Environment.NewLine, paths));
         DragDrop.DoDragDrop(RowsGrid, data, DragDropEffects.Copy | DragDropEffects.Link);
+    }
+
+    private void OnSelectAll(object sender, RoutedEventArgs e)
+    {
+        RowsGrid.SelectAll();
+        RowsGrid.Focus(); // so the rows show as selected, and Ctrl-click can take some out again
     }
 
     private void OnExportCsv(object sender, RoutedEventArgs e) => Workspace.ExportCsv(SelectedOrAll(), "Files");

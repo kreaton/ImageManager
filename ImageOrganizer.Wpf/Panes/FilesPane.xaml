@@ -81,15 +81,14 @@
                 <TextBox x:Name="FilterWhere" Margin="0" KeyDown="OnFilterKeyDown" FontFamily="Cascadia Mono, Consolas"
                          ToolTip="Only the condition, the part after WHERE in SELECT … FROM file_view WHERE …, such as: width &gt;= 4000 AND make = 'Apple'. Build... lists the columns" />
             </DockPanel>
-            <StackPanel Grid.Row="3" Grid.Column="6" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,6">
-                <CheckBox x:Name="FilterProblems" Content="Only invalid files" Margin="0,0,16,0" />
-                <CheckBox x:Name="FilterQuality" Content="Only poor quality"
-                          ToolTip="Photos the quality check flagged: blurry, soft, dark, bright, low contrast, blank, damaged, or not decodable. For finer limits use SQL, such as: sharpness &lt; 150 or quality LIKE '%dark%'" />
-            </StackPanel>
+            <TextBlock Grid.Row="3" Grid.Column="6" Text="Quality" />
+            <ui:QualityBox x:Name="FilterQuality" Grid.Row="3" Grid.Column="7" Margin="0,0,16,6" AutomationProperties.Name="Quality"
+                           CountWanted="OnQualityCountWanted" SearchWanted="OnQualitySearchWanted" />
         </Grid>
 
         <DockPanel DockPanel.Dock="Top" Margin="0,4,0,8">
             <Button Content="Search" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Click="OnSearch" ToolTip="Enter in any box searches too" />
+            <Button Content="Select all" Margin="8,0,0,0" Click="OnSelectAll" ToolTip="Select every file listed (Ctrl+A in the list)" />
             <Button Content="Clear" Margin="8,0,0,0" Click="OnClearFilter" />
             <TextBlock x:Name="StatusText" Style="{StaticResource Hint}" Margin="16,0,0,0" />
         </DockPanel>

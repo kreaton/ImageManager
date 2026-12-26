@@ -1,0 +1,49 @@
+<UserControl x:Class="ImageOrganizer.Wpf.Ui.QualityBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ImageOrganizer.Wpf.Ui"
+             x:Name="Root" IsTabStop="False">
+    <UserControl.Resources>
+        <!-- So the margins the pane gives its own text and boxes don't get in here. -->
+        <Style TargetType="TextBlock" />
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}" />
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <!-- Not clickable while the list is open: the click that closes the list would open it again. -->
+        <Button x:Name="OpenButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,5,8,6" Click="OnOpen"
+                PreviewKeyDown="OnButtonKeyDown" AutomationProperties.Name="{Binding (AutomationProperties.Name), ElementName=Root}"
+                AutomationProperties.HelpText="{Binding Text, ElementName=Summary}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Margin="8,0,2,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="Summary" Text="Any" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Button>
+        <Popup x:Name="List" PlacementTarget="{Binding ElementName=OpenButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+               Opened="OnListOpened" Closed="OnListClosed" PreviewKeyDown="OnListKeyDown">
+            <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1" CornerRadius="6" Padding="16,12" Width="500"
+                    TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                <StackPanel KeyboardNavigation.TabNavigation="Cycle">
+                    <TextBlock Text="Presets" Style="{StaticResource Heading}" />
+                    <WrapPanel x:Name="Presets" Margin="0,0,0,8" />
+                    <TextBlock Text="The check found any of these" Style="{StaticResource Heading}" />
+                    <UniformGrid x:Name="Labels" Columns="3" Margin="0,0,0,12" />
+                    <TextBlock Text="And it measured" Style="{StaticResource Heading}" />
+                    <ui:MeasureRange x:Name="Sharpness" Caption="Sharpness" Maximum="5000" Step="10" Curve="2" Margin="0,0,0,8" />
+                    <ui:MeasureRange x:Name="Brightness" Caption="Brightness" Maximum="255" Margin="0,0,0,8" />
+                    <ui:MeasureRange x:Name="Contrast" Caption="Contrast" Maximum="120" Margin="0,0,0,12" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Search" MinWidth="96" Style="{DynamicResource AccentButtonStyle}" Click="OnSearch" />
+                        <Button DockPanel.Dock="Right" Content="Any quality" Margin="0,0,8,0" Click="OnReset" ToolTip="Don't filter by quality" />
+                        <TextBlock x:Name="CountText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

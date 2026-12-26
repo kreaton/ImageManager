@@ -138,6 +138,12 @@ public partial class FixPane : UserControl
         Workspace.Status("");
     }
 
+    private void OnSelectAll(object sender, RoutedEventArgs e)
+    {
+        RowsGrid.SelectAll();
+        RowsGrid.Focus(); // so the rows show as selected, and Ctrl-click can take some out again
+    }
+
     private async void OnCheckJpegs(object sender, RoutedEventArgs e)
     {
         var database = Workspace.Database;

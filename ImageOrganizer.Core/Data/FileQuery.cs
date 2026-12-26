@@ -110,8 +110,8 @@ public sealed record FileFilter
     public bool? HasGps { get; init; }
     public bool ProblemsOnly { get; init; }
 
-    /// <summary>Only photos the quality check flagged (blurry, dark... or not decodable).</summary>
-    public bool QualityProblemsOnly { get; init; }
+    /// <summary>What the quality check found and measured; null when it doesn't matter.</summary>
+    public QualityFilter? Quality { get; init; }
 
     /// <summary>A condition in SQL on file_view (columns such as size, best_date, make, country), for anything else.</summary>
     public string? Where { get; init; }
@@ -165,6 +165,15 @@ public static class FileQuery
         });
         cancellationToken.ThrowIfCancellationRequested();
         return found;
+    }
+
+    /// <summary>How many files match the filter.</summary>
+    public static long Count(string databasePath, FileFilter filter)
+    {
+        using var connection = Schema.OpenReadOnly(databasePath);
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT COUNT(*) {From} {BuildWhere(filter, command)}";
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
     /// <summary>The files with these ids, in the order given.</summary>
@@ -277,8 +286,8 @@ public static class FileQuery
             parts.Add(gps ? "l.file_id IS NOT NULL" : "l.file_id IS NULL");
         if (filter.ProblemsOnly)
             parts.Add("f.problem IS NOT NULL");
-        if (filter.QualityProblemsOnly)
-            parts.Add("f.id IN (SELECT file_id FROM image_quality WHERE problems IS NOT NULL OR error IS NOT NULL)");
+        if (filter.Quality is { IsEmpty: false } quality)
+            parts.Add($"f.id IN (SELECT file_id FROM image_quality WHERE {quality.ToSql(Param)})");
         if (Clean(filter.Where) is { } where)
             parts.Add($"f.id IN (SELECT id FROM file_view WHERE {where})");
         if (also is not null)
