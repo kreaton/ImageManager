@@ -77,7 +77,7 @@ Fill in any of the boxes at the top and choose **Search**, or press Enter in a b
 | Name | Part of the name, or a pattern such as `IMG_*.jpg` |
 | Folder, Folder in | Part of the folder's path; one of the scanned folders |
 | Extensions, Kinds | Files with any of the values: tick them in the list, or type them, such as `jpg jpeg heic`. **All except those ticked**, or `not jpg jpeg heic`, finds everything else |
-| Date from, to | The [best date](#dates): when a photo or video was taken |
+| Date | The [best date](#dates): when a photo or video was taken. Click a year, then a month or day to narrow it, or type a period: `2001`, `2001-03`, `2001-2005`, or `2001-` for that year and later |
 | Camera | One of the cameras in the database, **Any**, or *(none)* for files without a camera |
 | Size, Country, Region, Place, GPS | What they say |
 | Only invalid files | Photos and videos that are empty, unreadable or cut off |

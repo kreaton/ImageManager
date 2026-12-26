@@ -1,6 +1,7 @@
 <UserControl x:Class="ImageOrganizer.Wpf.Panes.FilesPane"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dates="clr-namespace:Kreaton.DatePickers;assembly=Kreaton.DatePickers"
              xmlns:ui="clr-namespace:ImageOrganizer.Wpf.Ui">
     <DockPanel Margin="0,10,0,0">
         <Grid DockPanel.Dock="Top">
@@ -32,9 +33,6 @@
                     <Setter Property="Margin" Value="0,0,16,6" />
                     <Setter Property="HorizontalAlignment" Value="Stretch" />
                 </Style>
-                <Style TargetType="DatePicker" BasedOn="{StaticResource {x:Type DatePicker}}">
-                    <Setter Property="Margin" Value="0,0,16,6" />
-                </Style>
             </Grid.Resources>
 
             <TextBlock Text="Name" />
@@ -48,10 +46,9 @@
             <ui:MultiChoiceBox x:Name="FilterKinds" Grid.Column="7" Margin="0,0,16,6" KeyDown="OnFilterKeyDown" AutomationProperties.Name="Kinds"
                                ToolTip="Any of these, such as image video; or everything else, such as not image" />
 
-            <TextBlock Grid.Row="1" Text="Date from" />
-            <DatePicker x:Name="FilterFrom" Grid.Row="1" Grid.Column="1" ToolTip="The best date: when a photo or video was taken, otherwise the earliest file date" />
-            <TextBlock Grid.Row="1" Grid.Column="2" Text="to" />
-            <DatePicker x:Name="FilterTo" Grid.Row="1" Grid.Column="3" />
+            <TextBlock Grid.Row="1" Text="Date" />
+            <dates:DateSpanBox x:Name="FilterDates" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,16,6" KeyDown="OnFilterKeyDown" AutomationProperties.Name="Date"
+                               ToolTip="The best date: when a photo or video was taken, otherwise the earliest file date. Pick a period, or type one, such as 2001, 2001-03, 2001-2005 or 2001-" />
             <TextBlock Grid.Row="1" Grid.Column="4" Text="Size (MB)" />
             <StackPanel Grid.Row="1" Grid.Column="5" Orientation="Horizontal" Margin="0,0,16,6">
                 <TextBox x:Name="FilterMinSize" Width="70" Margin="0" KeyDown="OnFilterKeyDown" ToolTip="At least, in MB" />

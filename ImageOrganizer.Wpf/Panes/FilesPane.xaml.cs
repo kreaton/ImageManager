@@ -153,8 +153,8 @@ public partial class FilesPane : UserControl
             Kinds = FilterKinds.Choices,
             MinSize = Megabytes(FilterMinSize.Text),
             MaxSize = Megabytes(FilterMaxSize.Text),
-            From = FilterFrom.SelectedDate,
-            To = FilterTo.SelectedDate,
+            From = FilterDates.From,
+            To = FilterDates.To,
             Country = Text(FilterCountry.Text),
             Region = Text(FilterRegion.Text),
             Place = Text(FilterPlace.Text),
@@ -199,7 +199,7 @@ public partial class FilesPane : UserControl
         FilterGps.SelectedIndex = 0;
         FilterCamera.SelectedIndex = 0;
         FilterRoot.SelectedIndex = 0;
-        FilterFrom.SelectedDate = FilterTo.SelectedDate = null;
+        FilterDates.SetDates();
         FilterProblems.IsChecked = FilterQuality.IsChecked = false;
     }
 
