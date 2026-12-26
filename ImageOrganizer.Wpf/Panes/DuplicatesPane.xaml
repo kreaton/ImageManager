@@ -69,6 +69,8 @@
                              Checked="OnViewChanged" />
             </StackPanel>
             <Button Content="Find" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Click="OnFind" />
+            <Button Content="Select extra copies" Margin="8,0,0,0" Click="OnSelectExtraCopies"
+                    ToolTip="Selects every file but the first (marked keep) in each group. For copies that is the one in a fitting format with the earliest date in the shortest path; for look-alikes the largest photo" />
             <Button x:Name="HashButton" Content="Hash probable matches" Margin="8,0,0,0" Click="OnHash"
                     ToolTip="Hash (SHA-256) the files in the groups found by the other ticked boxes (size if none), and store the hashes, so Same contents can confirm them" />
             <CheckBox x:Name="UseFilterBox" Content="Only files matching the Files filters" Margin="16,0,0,0" VerticalAlignment="Center"
@@ -76,16 +78,22 @@
             <TextBlock x:Name="StatusText" Style="{StaticResource Hint}" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
         </DockPanel>
         <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-            <Button Content="Select extra copies" Margin="0,0,8,0" Click="OnSelectExtraCopies"
-                    ToolTip="Selects every file but the first (marked keep) in each group. For copies that is the one in a fitting format with the earliest date in the shortest path; for look-alikes the largest photo" />
-            <Button Content="Delete selected" Margin="0,0,8,0" Click="OnDelete" ToolTip="To the Recycle Bin (Del)" />
-            <Button Content="Move selected to..." Margin="0,0,8,0" Click="OnMove" />
+            <TextBlock Text="Selected files:" Style="{StaticResource Hint}" Margin="0,0,8,0" />
+            <Button Content="Move to..." Margin="0,0,8,0" Click="OnMove" />
+            <Button Content="Delete" Margin="0,0,8,0" Click="OnDelete" ToolTip="To the Recycle Bin (Del)" />
             <Button Content="Show in Explorer" Margin="16,0,8,0" Click="OnShowInExplorer" />
-            <Button Content="Export CSV..." Margin="0,0,8,0" Click="OnExportCsv" />
-            <TextBlock Style="{StaticResource Hint}" Margin="8,0,0,0" Text="Double-click a photo to compare its group full screen; Ctrl- or Shift-click to select several." />
+            <Button Content="Export CSV..." Margin="16,0,8,0" Click="OnExportCsv" ToolTip="The selected files, or the list as shown when none is selected" />
+            <ToggleButton x:Name="PanelToggle" Content="Preview and map" Margin="16,0,8,0" IsChecked="True" />
+            <TextBlock Style="{StaticResource Hint}" Margin="8,0,0,0" Text="Double-click a photo, or F11, to compare its group full screen; Ctrl- or Shift-click to select several." />
         </WrapPanel>
         <Grid>
-            <DataGrid x:Name="RowsGrid" MouseDoubleClick="OnRowDoubleClick" PreviewKeyDown="OnRowKeyDown" Visibility="Collapsed" />
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="300" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="PanelColumn" Width="460" MinWidth="0" />
+            </Grid.ColumnDefinitions>
+            <DataGrid x:Name="RowsGrid" MouseDoubleClick="OnRowDoubleClick" PreviewKeyDown="OnRowKeyDown" SelectionChanged="OnRowsSelectionChanged"
+                      Visibility="Collapsed" />
             <!-- The groups are only headings; the photos inside them are what can be selected -->
             <ListBox x:Name="GroupsList" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="Duplicate groups"
@@ -121,6 +129,8 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            <GridSplitter x:Name="Splitter" Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" />
+            <ui:FilePanel x:Name="DockedPanel" Grid.Column="2" />
         </Grid>
     </DockPanel>
 </UserControl>

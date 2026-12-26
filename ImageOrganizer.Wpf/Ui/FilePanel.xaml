@@ -3,12 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
              Focusable="True" KeyDown="OnKeyDown">
-    <!-- The map of the listed files and a preview of the selected one. Docked beside the Files list the map is on top
+    <!-- A preview of the selected file and a map of the listed ones. Docked beside a list the preview is on top
          (Wide = false); in a window of its own the preview is on the left and the map on the right (Wide = true). -->
     <Grid x:Name="Root">
         <DockPanel x:Name="MapArea">
             <!-- Folds the map away (and out again), leaving the preview the room -->
-            <Button x:Name="MapFoldButton" DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,4" Padding="6,2" Click="OnFoldMap"
+            <Button x:Name="MapFoldButton" DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,4,0,4" Padding="6,2" Click="OnFoldMap"
                     Background="Transparent" BorderThickness="0">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="MapFoldArrow" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70D;" FontSize="10"
@@ -56,7 +56,7 @@
                     <Button Content="&#xE7AD;" Click="OnRotateRight" AutomationProperties.Name="Rotate right" ToolTip="Rotate right (R). For viewing only: the file isn't changed." />
                     <Button x:Name="PopOutButton" Content="&#xE8A7;" Click="OnPopOut" Margin="12,0,0,0" AutomationProperties.Name="Other screen" />
                     <Button Content="&#xE740;" Click="OnFullscreen" AutomationProperties.Name="Full screen"
-                            ToolTip="Full screen (F11, or click the photo): browse the listed photos from the selected one, or just the selected ones when several are" />
+                            ToolTip="Full screen (F11, or click the photo): browse the photos from the selected one, or just the selected ones when several are" />
                 </StackPanel>
             </Grid>
             <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"

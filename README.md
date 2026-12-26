@@ -89,12 +89,12 @@ These criteria can also limit what **Duplicates**, **Fix** and **Export** work o
 
 **The buttons below** work on the selected files, or on every file listed when none is selected. **Copy to...**, **Move to...** and **Rename...** open a window where you can sort the files into folders and give them new names with [patterns](#patterns), such as `{date:yyyy-MM-dd HH.mm.ss} {place}`. It shows what happens to each file before anything is done. **Export CSV...** saves the list for Excel.
 
-**The map and preview** beside the list show where the listed files were taken and the selected photo, with its quality check. Click a dot to select its file.
+**The preview and map** beside the list show the selected photo, with its quality check, and where the listed files were taken. Click a dot to select its file.
 
-- **Map**, above the map, folds it away so the preview gets all the room.
-- The buttons under the photo rotate it (also R and L; the file isn't changed), move the map and preview to a window of their own, on your second screen when you have one, and show the photo full screen.
+- **Map**, below the photo, folds the map away so the preview gets all the room.
+- The buttons under the photo rotate it (also R and L; the file isn't changed), move the preview and map to a window of their own, on your second screen when you have one, and show the photo full screen.
 - Full screen (also F11, or click the photo) browses the listed photos, or only the selected ones when there are several. ←/→ step, R/L rotate, Esc closes.
-- **Map and preview**, below the list, hides or shows it all.
+- **Preview and map**, below the list, hides or shows it all.
 
 The map uses OpenStreetMap tiles, so it needs an internet connection and the Microsoft Edge WebView2 Runtime that comes with Windows 11.
 
@@ -110,9 +110,11 @@ Choose one of two ways to look, and **Find**.
 
 **Only files matching the Files filters** is ticked at first: only files that fit the criteria on **Files** are compared with each other, and the groups follow when you change them.
 
-The photo marked **keep** in each group is the one suggested to stay. Among copies that is one without a problem, then the one with the earliest date, then the one with the shortest path; among look-alikes it is the largest. **Select extra copies** selects all the others, ready for **Delete selected** or **Move selected to...**. You are warned if no copy of a file would be left.
+The photo marked **keep** in each group is the one suggested to stay. Among copies that is one without a problem, then the one with the earliest date, then the one with the shortest path; among look-alikes it is the largest. **Select extra copies** selects all the others, ready for **Delete** or **Move to...**. You are warned if no copy of a file would be left.
 
-Show the groups as **Thumbnails** or as a **List**. In thumbnails, Ctrl- or Shift-click selects several, Del deletes, and double-click or Enter compares a group full screen with the arrow keys.
+Show the groups as **Thumbnails** or as a **List**. In thumbnails, Ctrl- or Shift-click selects several, Del deletes, and the arrow keys go from photo to photo in a group.
+
+**The preview and map** beside the groups work as they do on [Files](#files), and show the photo selected. Full screen (F11, or click the photo; in thumbnails also double-click or Enter) goes through the photos of its group with ←/→, or through the selected ones when there are several. The photo you stop at is then the one selected.
 
 ### Fix
 

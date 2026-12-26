@@ -1,5 +1,6 @@
 using System.IO;
 using ImageOrganizer.Core;
+using ImageOrganizer.Wpf.Ui;
 
 namespace ImageOrganizer.Wpf;
 
@@ -47,14 +48,16 @@ public sealed class Settings
     public bool ExportSetDates { get; set; }
     public bool ExportSkipCloud { get; set; } = true;
 
-    // Files tab: the map and preview panel.
-    public bool ShowFilesPanel { get; set; } = true;
-    public double FilesPanelWidth { get; set; } = 460;
-    /// <summary>In a window of its own (on another screen when there is one) rather than beside the list.</summary>
-    public bool FilesPanelPoppedOut { get; set; }
-    public string? FilesPanelMonitor { get; set; }
-    /// <summary>The map part of the panel shown; folded away by default, leaving the preview the room.</summary>
-    public bool FilesMapShown { get; set; }
+    // The preview and map beside the lists of files.
+    public PanelSettings FilesPanel { get; set; } = new();
+    public PanelSettings DuplicatesPanel { get; set; } = new();
+
+    // How versions up to 3.0.5 kept FilesPanel: read, but not written any more.
+    public bool ShowFilesPanel { set => FilesPanel.Shown = value; }
+    public double FilesPanelWidth { set => FilesPanel.Width = value; }
+    public bool FilesPanelPoppedOut { set => FilesPanel.PoppedOut = value; }
+    public string? FilesPanelMonitor { set => FilesPanel.Monitor = value; }
+    public bool FilesMapShown { set => FilesPanel.MapShown = value; }
 
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ImageOrganizer", "settings.json");

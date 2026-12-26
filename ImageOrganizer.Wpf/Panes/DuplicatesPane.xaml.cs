@@ -9,7 +9,7 @@ namespace ImageOrganizer.Wpf.Panes;
 
 /// <summary>
 /// The Duplicates pane: files that share what is ticked, or photos that look alike, in groups shown as thumbnails or as
-/// a list, and the buttons to delete or move the extra ones.
+/// a list, and the buttons to delete or move the extra ones. Its preview and map are in DuplicatesPane.Preview.cs.
 /// </summary>
 public partial class DuplicatesPane : UserControl
 {
@@ -53,7 +53,11 @@ public partial class DuplicatesPane : UserControl
             listed: () => RowsGrid.ItemsSource is not null, Find);
         ShowMode();
         ShowView();
+        InitPanel();
     }
+
+    /// <summary>Call when the main window is about to close, before saving the settings.</summary>
+    public void PrepareToClose() => _panel?.PrepareToClose();
 
     /// <summary>Empties the lists, whose files are from another database.</summary>
     public void Clear()
@@ -61,6 +65,7 @@ public partial class DuplicatesPane : UserControl
         RowsGrid.ItemsSource = null;
         GroupsList.ItemsSource = _groups = [];
         StatusText.Text = "";
+        ShowListed();
     }
 
     /// <summary>Takes files that are gone out of the lists.</summary>
@@ -69,6 +74,14 @@ public partial class DuplicatesPane : UserControl
         if (RowsGrid.ItemsSource is List<FileRow> rows && rows.RemoveAll(r => ids.Contains(r.Id)) > 0)
             RowsGrid.Items.Refresh();
         RemoveFromGroups(ids);
+        ShowListed(fit: false);
+    }
+
+    /// <summary>Puts the files listed on the map, and the selected one in the preview.</summary>
+    private void ShowListed(bool fit = true)
+    {
+        _panel?.ShowFiles(fit);
+        PreviewSelected();
     }
 
     /// <summary>Shows the new paths of files that were moved or renamed.</summary>
@@ -78,6 +91,7 @@ public partial class DuplicatesPane : UserControl
         FileOps.FollowMoves(RowsGrid.ItemsSource as List<FileRow> ?? [], moved);
         RowsGrid.Items.Refresh();
         GroupsList.Items.Refresh();
+        ShowListed(fit: false);
     }
 
     private bool LookAlikeMode => LooksMode.IsChecked == true;
@@ -142,6 +156,7 @@ public partial class DuplicatesPane : UserControl
             foreach (var row in rows.Where(r => selected.Contains(r.Id)))
                 RowsGrid.SelectedItems.Add(row);
         }
+        PreviewSelected();
     }
 
     private DuplicateKeys ChosenKeys()
@@ -200,7 +215,10 @@ public partial class DuplicatesPane : UserControl
         _groups = groups
             .Select(g => new DuplicateGroupItem(GroupTitle(g, lookAlike), g.Files.Select(f => new ThumbItem(f, cloud)).ToList()))
             .ToList();
+        foreach (var item in _groups.SelectMany(g => g.Items))
+            item.PropertyChanged += OnThumbChanged;
         GroupsList.ItemsSource = _groups;
+        ShowListed();
         if (_groups.Count > 0)
             GroupsList.ScrollIntoView(_groups[0]);
 
@@ -324,6 +342,11 @@ public partial class DuplicatesPane : UserControl
             e.Handled = true;
             DeleteSelected();
         }
+        else if (e.Key == Key.F11)
+        {
+            e.Handled = true;
+            OpenViewer(Previewed().File);
+        }
         else if (e.Key == Key.Enter && RowsGrid.SelectedItem is FileRow row)
         {
             e.Handled = true;
@@ -383,30 +406,20 @@ public partial class DuplicatesPane : UserControl
             e.Handled = true;
             DeleteSelected();
         }
-        else if (e.Key == Key.Enter)
+        else if (e.Key is Key.Enter or Key.F11)
         {
             e.Handled = true;
             CompareGroup(item);
         }
     }
 
-    /// <summary>Opens the photos of the item's group full screen, starting with it, to compare them with the arrow keys.</summary>
+    /// <summary>Compares the photos of the item's group full screen; what isn't a photo opens in its own program.</summary>
     private void CompareGroup(ThumbItem item)
     {
-        var group = _groups.FirstOrDefault(g => g.Items.Contains(item));
-        if (group is null)
-            return;
-        var photos = group.Items.Where(i => i.Row.Kind == FileKinds.Image).Select(i => i.Row).ToList();
-        if (!photos.Contains(item.Row))
-        {
+        if (item.Row.Kind == FileKinds.Image)
+            OpenViewer(item.Row);
+        else
             Shell.Open(item.Row.Path);
-            return;
-        }
-        if (Window.GetWindow(this) is not { } window || Monitors.ForWindow(window) is not { } monitor)
-            return;
-        var viewer = new PhotoViewer(photos, photos.IndexOf(item.Row), monitor, Settings.ReadCloudFiles, null);
-        viewer.Closed += (_, _) => window.Activate();
-        viewer.Show();
     }
 
     /// <summary>The inner lists of photos don't scroll; the wheel scrolls the list of groups instead.</summary>

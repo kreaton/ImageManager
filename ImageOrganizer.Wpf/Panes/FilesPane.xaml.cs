@@ -9,7 +9,7 @@ namespace ImageOrganizer.Wpf.Panes;
 
 /// <summary>
 /// The Files pane: the criteria, the files that fit them, and what can be done with those. The criteria also limit what
-/// Duplicates, Fix and Export take. Its map and preview are in FilesPane.Preview.cs.
+/// Duplicates, Fix and Export take. Its preview and map are in FilesPane.Preview.cs.
 /// </summary>
 public partial class FilesPane : UserControl
 {
@@ -35,22 +35,15 @@ public partial class FilesPane : UserControl
     private IWorkspace Workspace => _workspace ?? throw new InvalidOperationException("The pane isn't attached to a window.");
     private Settings Settings => Workspace.Settings;
 
-    /// <summary>Connects the pane to its window and shows the map and preview as they were left.</summary>
+    /// <summary>Connects the pane to its window and shows the preview and map as they were left.</summary>
     public void Attach(IWorkspace workspace)
     {
         _workspace = workspace;
         InitPanel();
     }
 
-    /// <summary>
-    /// Call when the main window is about to close: puts the size and place of the map and preview in the settings, without
-    /// saving them to disk. A preview in its own window then closes along, and opens again next time.
-    /// </summary>
-    public void PrepareToClose()
-    {
-        KeepPanel();
-        _closingPanelWindow = true;
-    }
+    /// <summary>Call when the main window is about to close, before saving the settings.</summary>
+    public void PrepareToClose() => _panel?.PrepareToClose();
 
     /// <summary>Empties the list, whose files are from another database.</summary>
     public void Clear()

@@ -322,6 +322,7 @@ public partial class MainWindow : Window
         PlacesPane.KeepSettings();
         Export.KeepSettings();
         FilesPane.PrepareToClose();
+        DuplicatesPane.PrepareToClose();
         _settings.Save();
         DatabaseLocation.TidyUp(_loadedDatabase);
     }

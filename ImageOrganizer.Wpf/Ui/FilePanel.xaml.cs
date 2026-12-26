@@ -10,7 +10,7 @@ using Microsoft.Web.WebView2.Core;
 namespace ImageOrganizer.Wpf.Ui;
 
 /// <summary>
-/// A map of the listed files (as in GeoLookup) above a preview of the selected one. It remembers what it was last
+/// A preview of the selected file above a map of the listed ones (as in GeoLookup). It remembers what it was last
 /// told to show, so it can start late (the map only loads when first shown) and still show the current state.
 /// </summary>
 public partial class FilePanel : UserControl
@@ -37,7 +37,7 @@ public partial class FilePanel : UserControl
         Layout();
     }
 
-    /// <summary>Side by side (preview left, map right) for a window of its own; otherwise the map is above the preview.</summary>
+    /// <summary>Side by side (preview left, map right) for a window of its own; otherwise the preview is above the map.</summary>
     public bool Wide
     {
         get => _wide;
@@ -97,14 +97,14 @@ public partial class FilePanel : UserControl
         }
         else
         {
+            Root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 });
+            Root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Root.RowDefinitions.Add(_mapCollapsed
                 ? new RowDefinition { Height = GridLength.Auto }
-                : new RowDefinition { Height = new GridLength(3, GridUnitType.Star), MinHeight = 120 });
-            Root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 120 });
-            Place(MapArea, 0, 0);
+                : new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 });
+            Place(PreviewArea, 0, 0);
             Place(PanelSplitter, 1, 0);
-            Place(PreviewArea, 2, 0);
+            Place(MapArea, 2, 0);
             PanelSplitter.Width = double.NaN;
             PanelSplitter.Height = 6;
             PanelSplitter.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -153,15 +153,15 @@ public partial class FilePanel : UserControl
     /// <summary>Opening an online-only cloud file makes the provider download it, so previews of those are left to this.</summary>
     public bool ReadCloudFiles { get; set; }
 
-    /// <summary>In a window of its own; sets the icon and tip of the button that moves the panel between there and the Files tab.</summary>
+    /// <summary>In a window of its own; sets the icon and tip of the button that moves the panel between there and its pane.</summary>
     public bool PoppedOut
     {
         set
         {
             PopOutButton.Content = value ? "\uE73F" : "\uE8A7"; // back to window : open in new window
             PopOutButton.ToolTip = value
-                ? "Dock: put the map and preview back beside the list on the Files tab (closing this window does too)"
-                : "Other screen: move the map and preview to a window of their own, on another screen when there is one. They keep following the list.";
+                ? "Dock: put the preview and map back beside the list (closing this window does too)"
+                : "Other screen: move the preview and map to a window of their own, on another screen when there is one. They keep following the list.";
             System.Windows.Automation.AutomationProperties.SetName(PopOutButton, value ? "Dock" : "Other screen");
         }
     }

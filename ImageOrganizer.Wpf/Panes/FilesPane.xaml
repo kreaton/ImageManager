@@ -102,7 +102,7 @@
             <Button Content="Open" Margin="16,0,8,0" Click="OnOpen" ToolTip="In the default program (double-click)" />
             <Button Content="Show in Explorer" Margin="0,0,8,0" Click="OnShowInExplorer" />
             <Button Content="Export CSV..." Margin="16,0,8,0" Click="OnExportCsv" ToolTip="The list as shown" />
-            <ToggleButton x:Name="PanelToggle" Content="Map and preview" Margin="16,0,8,0" Click="OnTogglePanel" IsChecked="True" />
+            <ToggleButton x:Name="PanelToggle" Content="Preview and map" Margin="16,0,8,0" IsChecked="True" />
             <TextBlock Style="{StaticResource Hint}" Margin="8,0,0,0" Text="None selected: all listed" ToolTip="With nothing selected, an action takes every file listed" />
         </WrapPanel>
         <Grid>

@@ -6,7 +6,7 @@ using System.Windows.Interop;
 namespace ImageOrganizer.Wpf.Ui;
 
 /// <summary>
-/// The map and preview in a window of their own, maximized on another screen when there is one, so the Files list
+/// The preview and map in a window of their own, maximized on another screen when there is one, so the list
 /// can have the whole main window. Closing it docks the panel back.
 /// </summary>
 public sealed class PanelWindow : Window
@@ -20,7 +20,7 @@ public sealed class PanelWindow : Window
     public PanelWindow(Window owner, string? preferredMonitor)
     {
         Owner = owner;
-        Title = "Image Organizer – map and preview";
+        Title = "Image Organizer – preview and map";
         Icon = owner.Icon;
         Content = Panel;
         FontSize = owner.FontSize;
